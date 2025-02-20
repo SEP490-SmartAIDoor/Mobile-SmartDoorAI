@@ -1,0 +1,7 @@
+1. Install dependencies 'npx expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-status-bar'
+2. start project 'npx expo start -c'
+3. Download Expo Go trên AppStore
+4. Sign up -> Log in -> Verify Email -> Sử dụng camera iPhone scan QR
+5. Install package from "NativeWind 2"
+- npm install nativewind
+- npm install --save-dev tailwindcss@3.3.2
