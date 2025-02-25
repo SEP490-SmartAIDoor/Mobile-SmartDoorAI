@@ -26,7 +26,7 @@ const Utilities = () => {
       );
       return;
     }
-    router.push("/register-face");
+    router.push("/(face-register)/register-face");
   };
 
   return (

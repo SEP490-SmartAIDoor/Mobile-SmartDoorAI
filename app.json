@@ -48,14 +48,6 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone."
         }
       ]
-    ],
-    "extra": {
-      "router": {
-        "origin": false
-      },
-      "eas": {
-        "projectId": "3bde2588-75f5-493e-a692-71fd7ac98d25"
-      }
-    }
+    ]
   }
 }
