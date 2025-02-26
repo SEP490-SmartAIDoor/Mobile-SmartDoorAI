@@ -9,11 +9,15 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
+  ActivityIndicator,
+  Alert,
+  Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { Camera, CameraType, FaceDetectionResult } from "expo-camera";
 import * as FaceDetector from "expo-face-detector";
+import { capturesStore } from "../../store/capturesStore";
 
 interface FaceData {
   bounds: {
@@ -47,6 +51,8 @@ type CaptureState =
 
 const Captureface = () => {
   const router = useRouter();
+  const saveCapturesToStore = capturesStore(state => state.saveCaptures);
+
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [showGuide, setShowGuide] = useState(true);
   const cameraRef = useRef<Camera | null>(null);
@@ -62,6 +68,8 @@ const Captureface = () => {
   const [isCountingDown, setIsCountingDown] = useState(false);
   const [stateStabilized, setStateStabilized] = useState(false);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [showReviewScreen, setShowReviewScreen] = useState(false);
 
   // Animation cho mũi tên
   const arrowOpacity = useRef(new Animated.Value(1)).current;
@@ -161,7 +169,9 @@ const Captureface = () => {
   const countdownOverlayContent = () => (
     <View style={countdownStyles.countdownContainer}>
       <View style={countdownStyles.countdownBox}>
-        <Text style={countdownStyles.countdownInstructions}>Giữ nguyên khuôn mặt</Text>
+        <Text style={countdownStyles.countdownInstructions}>
+          Giữ nguyên khuôn mặt
+        </Text>
         <Text style={countdownStyles.countdownText}>{countdownValue}</Text>
       </View>
     </View>
@@ -182,11 +192,11 @@ const Captureface = () => {
       case "right":
         return "Vui lòng nhìn sang PHẢI";
       case "up":
-        return "Vui lòng nhìn LÊN TRÊN";
+        return "Vui lòng nhìn LÊN TRÊN nhưng nghiêng một chút sang TRÁI";
       case "down":
-        return "Vui lòng nhìn XUỐNG DƯỚI";
+        return "Vui lòng nhìn XUỐNG DƯỚI nhưng nghiêng một chút sang TRÁI";
       case "complete":
-        return "Hoàn thành! Đã chụp xong";
+        return "Hoàn thành! Đang xử lý cho bạn...";
       default:
         return "";
     }
@@ -195,77 +205,87 @@ const Captureface = () => {
   const checkFaceOrientation = (face: FaceData) => {
     if (!face || isTakingPicture) return;
 
-    // Xử lý trái/phải dựa trên yaw
     const rawYaw = face.yawAngle ?? 0;
     const normalizedYaw = rawYaw > 180 ? rawYaw - 360 : rawYaw;
     const adjustedYaw =
       facing === CameraType.front ? -normalizedYaw : normalizedYaw;
 
-    // Xử lý lên/xuống bằng cách sử dụng rollAngle
     const rollAngle = face.rollAngle ?? 0;
     const normalizedRoll = rollAngle > 180 ? rollAngle - 360 : rollAngle;
     const adjustedRoll =
       facing === CameraType.front ? -normalizedRoll : normalizedRoll;
 
-    // Kiểm tra các hướng nhìn
-    const thresholdYaw = 15;
-    const thresholdRollUp = 5;
-    const thresholdRollDown = 3;
+    let isLookingUp = false;
+    let isLookingDown = false;
+    let isLookingLeft = false;
+    let isLookingRight = false;
+    let isLookingStraight = false;
 
-    // Ngưỡng nhìn thẳng - khắt khe hơn để đảm bảo nhìn thẳng vào camera
-    const centerThresholdYaw = 8;
-    const centerThresholdRoll = 8;
+    const thresholdLeft = 12;
+    const thresholdRight = -12;
 
-    // Sử dụng let thay vì const để có thể gán lại giá trị
-    let isLookingStraight =
-      Math.abs(adjustedYaw) < centerThresholdYaw &&
-      Math.abs(adjustedRoll) < centerThresholdRoll;
-    let isLookingLeft = adjustedYaw > thresholdYaw;
-    let isLookingRight = adjustedYaw < -thresholdYaw;
-    let isLookingUp = adjustedRoll < -thresholdRollUp;
-    let isLookingDown = adjustedRoll > thresholdRollDown;
+    isLookingLeft = adjustedYaw > thresholdLeft;
+    isLookingRight = adjustedYaw < thresholdRight;
 
-    // Kiểm tra thêm bằng phương pháp vị trí landmark
+    let upDownScore = 0;
+    let normalizedNoseOffset = 0;
+
     if (
-      face.noseBasePosition &&
       face.leftEyePosition &&
       face.rightEyePosition &&
+      face.noseBasePosition &&
       face.leftMouthPosition &&
       face.rightMouthPosition
     ) {
-      // Tính toán các tọa độ và ngưỡng phát hiện
-      const avgEyeY = (face.leftEyePosition.y + face.rightEyePosition.y) / 2;
-      const avgMouthY =
+      const eyesCenterY =
+        (face.leftEyePosition.y + face.rightEyePosition.y) / 2;
+      const mouthCenterY =
         (face.leftMouthPosition.y + face.rightMouthPosition.y) / 2;
-      const eyeMouthDistance = Math.abs(avgMouthY - avgEyeY);
 
-      const faceCenterY = avgEyeY * 0.4 + avgMouthY * 0.6;
-      const noseOffset = face.noseBasePosition.y - faceCenterY;
-      const normalizedNoseOffset = noseOffset / eyeMouthDistance;
+      const faceHeight = mouthCenterY - eyesCenterY;
 
-      const upThreshold = -0.08;
-      const downThreshold = 0.04;
+      const eyeMouthMidpointY = eyesCenterY + (mouthCenterY - eyesCenterY) / 2;
+      const noseOffsetFromMidpoint =
+        face.noseBasePosition.y - eyeMouthMidpointY;
 
-      // Kết hợp kết quả
-      isLookingUp = isLookingUp || normalizedNoseOffset < upThreshold;
-      isLookingDown = isLookingDown || normalizedNoseOffset > downThreshold;
+      normalizedNoseOffset = noseOffsetFromMidpoint / faceHeight;
+
+      upDownScore = normalizedNoseOffset * 2 + adjustedRoll / 45;
+    } else {
+      upDownScore = adjustedRoll / 30; // Chuẩn hóa mạnh hơn
     }
 
-    // Debug info
-    setDebugInfo(
-      `Yaw: ${adjustedYaw.toFixed(2)}, Roll: ${adjustedRoll.toFixed(2)}, 
-     Straight: ${isLookingStraight}, L: ${isLookingLeft}, R: ${isLookingRight}, 
-     Up: ${isLookingUp}, Down: ${isLookingDown}, 
-     State: ${captureState}, Countdown: ${
-        isCountingDown ? countdownValue : "N/A"
-      }`
-    );
+    const thresholdUp = -0.15;
+    const thresholdDown = 0.18;
 
-    // Kiểm tra xem người dùng có tiếp tục giữ đúng tư thế trong lúc đếm ngược không
+    isLookingUp = upDownScore < thresholdUp;
+    isLookingDown = upDownScore > thresholdDown;
+
+    const centerThresholdYaw = 10;
+
+    isLookingStraight =
+      Math.abs(adjustedYaw) < centerThresholdYaw &&
+      !isLookingUp &&
+      !isLookingDown;
+
+    // Debug info
+    if (__DEV__) {
+      setDebugInfo(
+        `Yaw: ${adjustedYaw.toFixed(2)}, Roll: ${adjustedRoll.toFixed(2)}, 
+         Nose offset: ${normalizedNoseOffset.toFixed(4)},
+         Up/Down Score: ${upDownScore.toFixed(4)},
+         Thresholds: C(${centerThresholdYaw}), L(${thresholdLeft}), R(${thresholdRight}), U(${thresholdUp}), D(${thresholdDown}),
+         Straight: ${isLookingStraight}, L: ${isLookingLeft}, R: ${isLookingRight}, 
+         Up: ${isLookingUp}, Down: ${isLookingDown}, 
+         State: ${captureState}, Countdown: ${
+          isCountingDown ? countdownValue : "N/A"
+        }`
+      );
+    }
+
     if (isCountingDown) {
       let shouldCancelCountdown = false;
 
-      // Kiểm tra tùy thuộc vào trạng thái hiện tại
       if (captureState === "center" && !isLookingStraight) {
         shouldCancelCountdown = true;
       } else if (captureState === "left" && !isLookingLeft) {
@@ -278,7 +298,6 @@ const Captureface = () => {
         shouldCancelCountdown = true;
       }
 
-      // Nếu cần hủy đếm ngược
       if (shouldCancelCountdown) {
         if (countdownTimerRef.current) {
           clearInterval(countdownTimerRef.current);
@@ -286,17 +305,14 @@ const Captureface = () => {
         }
         setIsCountingDown(false);
         setCountdownValue(3);
-        return; // Thoát sớm để không xử lý phần còn lại
+        return;
       }
 
-      // Nếu vẫn đang đếm ngược và hợp lệ, không làm gì thêm
       return;
     }
 
-    // Xử lý trạng thái chụp (chỉ khi không đang đếm ngược)
     let newCaptureState = captureState;
 
-    // Xử lý trạng thái mới khi người dùng đủ ổn định ở trạng thái trước đó
     if (captureState === "start") {
       newCaptureState = "center";
     } else if (
@@ -304,33 +320,41 @@ const Captureface = () => {
       isLookingStraight &&
       !stateStabilized
     ) {
-      startCountdown(); // Bắt đầu đếm ngược cho nhìn thẳng
+      startCountdown();
     } else if (captureState === "center" && stateStabilized) {
       newCaptureState = "left";
       setStateStabilized(false);
     } else if (captureState === "left" && isLookingLeft && !stateStabilized) {
-      startCountdown(); // Bắt đầu đếm ngược cho nhìn trái
+      startCountdown();
     } else if (captureState === "left" && stateStabilized) {
       newCaptureState = "right";
       setStateStabilized(false);
     } else if (captureState === "right" && isLookingRight && !stateStabilized) {
-      startCountdown(); // Bắt đầu đếm ngược cho nhìn phải
+      startCountdown();
     } else if (captureState === "right" && stateStabilized) {
       newCaptureState = "up";
       setStateStabilized(false);
     } else if (captureState === "up" && isLookingUp && !stateStabilized) {
-      startCountdown(); // Bắt đầu đếm ngược cho nhìn lên
+      startCountdown();
     } else if (captureState === "up" && stateStabilized) {
       newCaptureState = "down";
       setStateStabilized(false);
     } else if (captureState === "down" && isLookingDown && !stateStabilized) {
-      startCountdown(); // Bắt đầu đếm ngược cho nhìn xuống
+      startCountdown();
     } else if (captureState === "down" && stateStabilized) {
       newCaptureState = "complete";
       setStateStabilized(false);
+      
+      // Chờ một chút để hiển thị trạng thái hoàn thành rồi chuyển trang
+      setTimeout(() => {
+        // Lưu danh sách ảnh vào store toàn cục
+        saveCapturesToStore(captures);
+        
+        // Chuyển đến trang xem trước
+        router.push("/(face-register)/preview-face");
+      }, 1500);
     }
 
-    // Cập nhật trạng thái nếu có thay đổi
     if (newCaptureState !== captureState) {
       setCaptureState(newCaptureState);
     }
@@ -339,14 +363,9 @@ const Captureface = () => {
   const handleFacesDetected = (event: FaceDetectionResult) => {
     const { faces } = event;
     if (faces && faces.length > 0) {
-      // Type assertion with additional safety
       const faceData = faces[0] as unknown as FaceData;
-
-      // Only update and process if we have a valid face with bounds
       if (faceData && faceData.bounds && faceData.bounds.size) {
         setDetectedFace(faceData);
-
-        // Chắc chắn chỉ xử lý khi mặt được phát hiện rõ ràng
         if (captureState !== "complete") {
           checkFaceOrientation(faceData);
         }
@@ -356,37 +375,53 @@ const Captureface = () => {
     }
   };
 
-  // Chụp ảnh
+  // Xử lý khi người dùng nhấn nút back
+  const handleBackPress = () => {
+    // Nếu đang trong quá trình chụp (sau trạng thái "start" và trước "complete")
+    if (captureState !== "start" && captureState !== "complete") {
+      Alert.alert(
+        "Xác nhận hủy",
+        "Bạn có chắc chắn muốn dừng quá trình chụp ảnh xác thực khuôn mặt?",
+        [
+          {
+            text: "Tiếp tục chụp",
+            style: "cancel",
+          },
+          {
+            text: "Dừng lại",
+            style: "destructive",
+            onPress: () => router.back(),
+          },
+        ],
+        { cancelable: true }
+      );
+    } else {
+      router.back();
+    }
+  };
+
   const takePicture = async () => {
     if (cameraRef.current && !isTakingPicture) {
       setIsTakingPicture(true);
       try {
+        
         const photo = await cameraRef.current.takePictureAsync({
           quality: 0.85,
           base64: true,
         });
-        setCaptures((prevCaptures) => [...prevCaptures, photo]);
-        console.log("Photo taken:", photo.uri);
+
+        // Thêm nhãn cho ảnh dựa vào trạng thái hiện tại
+        const labeledPhoto = {
+          ...photo,
+          label: captureState,
+        };
+
+        setCaptures((prevCaptures) => [...prevCaptures, labeledPhoto]);
         await new Promise((resolve) => setTimeout(resolve, 500));
       } catch (error) {
         console.error("Error taking photo:", error);
       } finally {
         setIsTakingPicture(false);
-      }
-    }
-  };
-
-  // Chụp ảnh thủ công
-  const manualCapture = async () => {
-    if (cameraRef.current) {
-      try {
-        const photo = await cameraRef.current.takePictureAsync({
-          quality: 0.85,
-          base64: true,
-        });
-        console.log("Manual photo taken:", photo.uri);
-      } catch (error) {
-        console.error("Error taking manual photo:", error);
       }
     }
   };
@@ -412,7 +447,6 @@ const Captureface = () => {
     );
   }
 
-  // Chuẩn bị style cho mũi tên chuyển động
   const getArrowTransformStyle = () => {
     if (captureState === "left") {
       return {
@@ -448,9 +482,7 @@ const Captureface = () => {
     return {};
   };
 
-  // Get window dimensions for responsive camera view
   const windowWidth = Dimensions.get("window").width;
-  // Calculate aspect ratio (standard is 3:4)
   const aspectRatio = 3 / 4;
   const cameraWidth = windowWidth;
   const cameraHeight = cameraWidth / aspectRatio;
@@ -465,10 +497,7 @@ const Captureface = () => {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.backButton}
-          >
+          <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
             <MaterialIcons name="arrow-back" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Chụp ảnh khuôn mặt</Text>
@@ -493,33 +522,23 @@ const Captureface = () => {
         >
           <View style={styles.overlay}>
             <View style={styles.overlayContent}>
-              {/* Camera Frame with Corner Markers */}
               <View style={styles.cameraFrame}>
-                {/* Top Left Corner */}
                 <View style={styles.cornerTL}>
                   <View style={styles.cornerHorizontal} />
                   <View style={styles.cornerVertical} />
                 </View>
-
-                {/* Top Right Corner */}
                 <View style={styles.cornerTR}>
                   <View style={styles.cornerHorizontal} />
                   <View style={styles.cornerVertical} />
                 </View>
-
-                {/* Bottom Left Corner */}
                 <View style={styles.cornerBL}>
                   <View style={styles.cornerHorizontal} />
                   <View style={styles.cornerVertical} />
                 </View>
-
-                {/* Bottom Right Corner */}
                 <View style={styles.cornerBR}>
                   <View style={styles.cornerHorizontal} />
                   <View style={styles.cornerVertical} />
                 </View>
-
-                {/* Arrow indicator for face direction */}
                 {captureState !== "complete" && captureState !== "start" && (
                   <Animated.View
                     style={[
@@ -548,17 +567,10 @@ const Captureface = () => {
                   </Animated.View>
                 )}
               </View>
-
-              {/* Countdown Overlay */}
               {isCountingDown && countdownOverlayContent()}
-
-              {/* Status text */}
               <Text style={styles.statusText}>{getStatusText()}</Text>
-
-              {/* Debugging text - comment out in production */}
               {__DEV__ && detectedFace && (
                 <>
-                  {/* Hiển thị các điểm mốc trên khuôn mặt */}
                   {detectedFace.leftEyePosition && (
                     <View
                       style={{
@@ -624,8 +636,6 @@ const Captureface = () => {
                       }}
                     />
                   )}
-
-                  {/* Hiển thị góc nghiêng và góc quay */}
                   <View
                     style={{
                       position: "absolute",
@@ -645,8 +655,6 @@ const Captureface = () => {
                   </View>
                 </>
               )}
-
-              {/* Progress indicator */}
               <View style={styles.progressContainer}>
                 <View style={[styles.progressBar, styles.progressBarFull]} />
                 <View
@@ -704,21 +712,17 @@ const Captureface = () => {
         </Camera>
       </View>
 
-      {/* Bottom Section */}
-      <View style={styles.bottomSection}>
-        {/* Capture Button */}
-        <View style={styles.captureButtonContainer}>
-          <TouchableOpacity
-            style={styles.captureButton}
-            onPress={manualCapture}
-            disabled={captureState === "complete"}
-          >
-            <View style={styles.captureButtonInner} />
-          </TouchableOpacity>
+      {/* Overlay loading khi lưu file */}
+      {isTakingPicture && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="white" />
+          <Text style={styles.loadingText}>Đang xử lý...</Text>
         </View>
+      )}
 
-        {/* Instructions Card */}
-        {showGuide && (
+      {/* Guide Overlay - đã sửa thành dạng overlay trên toàn màn hình */}
+      {showGuide && (
+        <View style={styles.guideOverlay}>
           <View style={styles.guideCard}>
             <View style={styles.guideHeader}>
               <Text style={styles.guideTitle}>Hướng dẫn chụp ảnh</Text>
@@ -735,8 +739,8 @@ const Captureface = () => {
               </Text>
             </View>
           </View>
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -925,62 +929,75 @@ const styles = StyleSheet.create({
   },
   bottomSection: {
     backgroundColor: "#121212",
+    height: 60, // Giảm chiều cao vì đã bỏ nút manual capture
   },
-  captureButtonContainer: {
-    paddingVertical: 24,
-    paddingHorizontal: 16,
-    alignItems: "center",
-  },
-  captureButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "white",
-    alignItems: "center",
+  countdownOverlay: additionalStyles.countdownOverlay,
+  countdownText: additionalStyles.countdownText,
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
+    alignItems: "center",
+    zIndex: 200,
   },
-  captureButtonInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    borderColor: "#121212",
+  loadingText: {
+    marginTop: 10,
+    fontSize: 18,
+    color: "white",
+  },
+  // Styles mới cho card hướng dẫn dạng overlay
+  guideOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 300,
   },
   guideCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
+    width: "85%",
     backgroundColor: "white",
-    borderRadius: 8,
-    padding: 16,
+    borderRadius: 12,
+    padding: 20,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
   },
   guideHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 16,
   },
   guideTitle: {
-    fontSize: 18,
-    fontWeight: "500",
+    fontSize: 20,
+    fontWeight: "600",
   },
   guideText: {
     textAlign: "center",
-    marginBottom: 8,
+    fontSize: 16,
+    marginBottom: 12,
   },
   guideSubtext: {
     textAlign: "center",
     fontSize: 14,
     color: "#666",
   },
-
-  countdownOverlay: additionalStyles.countdownOverlay,
-  countdownText: additionalStyles.countdownText,
 });
 
 const countdownStyles = StyleSheet.create({
   countdownContainer: {
     position: "absolute",
-    top: 90, // Đặt ở phía trên, dưới header
+    top: 90,
     left: 0,
     right: 0,
     alignItems: "center",

@@ -32,6 +32,12 @@ export default function FaceRegisterLayout() {
             headerShown: false,
           }}
         />
+        <Stack.Screen
+          name="preview-face"
+          options={{
+            headerShown: false,
+          }}
+        />
       </Stack>
       <Loader isLoading={loading} />
       <StatusBar backgroundColor="#161622" style="light" />
