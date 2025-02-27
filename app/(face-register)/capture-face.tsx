@@ -12,9 +12,11 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Image,
+  SafeAreaView,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { Camera, CameraType, FaceDetectionResult } from "expo-camera";
 import * as FaceDetector from "expo-face-detector";
 import { capturesStore } from "../../store/capturesStore";
@@ -38,6 +40,7 @@ interface PhotoData {
   width: number;
   height: number;
   base64?: string;
+  label?: string;
 }
 
 type CaptureState =
@@ -51,14 +54,15 @@ type CaptureState =
 
 const Captureface = () => {
   const router = useRouter();
-  const saveCapturesToStore = capturesStore(state => state.saveCaptures);
+  const saveCapturesToStore = capturesStore((state) => state.saveCaptures);
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const [showGuide, setShowGuide] = useState(true);
+  const [showInstructions, setShowInstructions] = useState(true);
+  const [instructionAgreed, setInstructionAgreed] = useState(false);
   const cameraRef = useRef<Camera | null>(null);
   const [facing, setFacing] = useState(CameraType.front);
 
-  // Trạng thái chụp mặt
+  // Capture states
   const [captureState, setCaptureState] = useState<CaptureState>("start");
   const [captures, setCaptures] = useState<PhotoData[]>([]);
   const [detectedFace, setDetectedFace] = useState<FaceData | null>(null);
@@ -69,13 +73,11 @@ const Captureface = () => {
   const [stateStabilized, setStateStabilized] = useState(false);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [showReviewScreen, setShowReviewScreen] = useState(false);
-
-  // Animation cho mũi tên
+  // Animation for arrows
   const arrowOpacity = useRef(new Animated.Value(1)).current;
   const arrowOffset = useRef(new Animated.Value(0)).current;
 
-  // Yêu cầu quyền truy cập camera
+  // Request camera permission
   useEffect(() => {
     (async () => {
       const { status } = await Camera.requestCameraPermissionsAsync();
@@ -83,19 +85,8 @@ const Captureface = () => {
     })();
   }, []);
 
-  // Tự động ẩn card hướng dẫn sau 5 giây
+  // Animation for arrows
   useEffect(() => {
-    if (showGuide) {
-      const timer = setTimeout(() => {
-        setShowGuide(false);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [showGuide]);
-
-  // Animation cho mũi tên
-  useEffect(() => {
-    // Tạo animation nhấp nháy
     Animated.loop(
       Animated.sequence([
         Animated.timing(arrowOpacity, {
@@ -111,7 +102,6 @@ const Captureface = () => {
       ])
     ).start();
 
-    // Tạo animation chuyển động
     Animated.loop(
       Animated.sequence([
         Animated.timing(arrowOffset, {
@@ -128,6 +118,7 @@ const Captureface = () => {
     ).start();
   }, [captureState]);
 
+  // Clean up timers
   useEffect(() => {
     return () => {
       if (countdownTimerRef.current) {
@@ -136,7 +127,7 @@ const Captureface = () => {
     };
   }, []);
 
-  // Debug state for logging
+  // Debug state for logging in dev mode
   const [debugInfo, setDebugInfo] = useState("");
 
   const startCountdown = useCallback(() => {
@@ -145,7 +136,7 @@ const Captureface = () => {
     setIsCountingDown(true);
     setCountdownValue(3);
 
-    // Xóa bộ đếm thời gian trước đó nếu có
+    // Clear previous timer if exists
     if (countdownTimerRef.current) {
       clearInterval(countdownTimerRef.current);
     }
@@ -153,11 +144,11 @@ const Captureface = () => {
     countdownTimerRef.current = setInterval(() => {
       setCountdownValue((prev) => {
         if (prev <= 1) {
-          // Khi đếm ngược kết thúc
+          // When countdown ends
           clearInterval(countdownTimerRef.current!);
           setIsCountingDown(false);
           setStateStabilized(true);
-          // Chụp ảnh khi đếm ngược kết thúc
+          // Take picture when countdown ends
           takePicture();
           return 3;
         }
@@ -192,11 +183,28 @@ const Captureface = () => {
       case "right":
         return "Vui lòng nhìn sang PHẢI";
       case "up":
-        return "Vui lòng nhìn LÊN TRÊN nhưng nghiêng một chút sang TRÁI";
+        return "Vui lòng nhìn LÊN TRÊN, nghiêng TRÁI một chút";
       case "down":
-        return "Vui lòng nhìn XUỐNG DƯỚI nhưng nghiêng một chút sang TRÁI";
+        return "Vui lòng nhìn XUỐNG DƯỚI, nghiêng TRÁI một chút";
       case "complete":
-        return "Hoàn thành! Đang xử lý cho bạn...";
+        return "Hoàn thành! Đang xử lý...";
+      default:
+        return "";
+    }
+  };
+
+  const getCurrentStepDescription = () => {
+    switch (captureState) {
+      case "center":
+        return "Bước 1/5: Hướng mặt thẳng vào camera";
+      case "left":
+        return "Bước 2/5: Nghiêng mặt sang trái";
+      case "right":
+        return "Bước 3/5: Nghiêng mặt sang phải";
+      case "up":
+        return "Bước 4/5: Ngước mặt lên trên";
+      case "down":
+        return "Bước 5/5: Cúi mặt xuống dưới";
       default:
         return "";
     }
@@ -252,7 +260,7 @@ const Captureface = () => {
 
       upDownScore = normalizedNoseOffset * 2 + adjustedRoll / 45;
     } else {
-      upDownScore = adjustedRoll / 30; // Chuẩn hóa mạnh hơn
+      upDownScore = adjustedRoll / 30;
     }
 
     const thresholdUp = -0.15;
@@ -268,7 +276,7 @@ const Captureface = () => {
       !isLookingUp &&
       !isLookingDown;
 
-    // Debug info
+    // Debug info for development
     if (__DEV__) {
       setDebugInfo(
         `Yaw: ${adjustedYaw.toFixed(2)}, Roll: ${adjustedRoll.toFixed(2)}, 
@@ -344,13 +352,13 @@ const Captureface = () => {
     } else if (captureState === "down" && stateStabilized) {
       newCaptureState = "complete";
       setStateStabilized(false);
-      
-      // Chờ một chút để hiển thị trạng thái hoàn thành rồi chuyển trang
+
+      // Wait to show completion state then navigate
       setTimeout(() => {
-        // Lưu danh sách ảnh vào store toàn cục
+        // Save captured images to global store
         saveCapturesToStore(captures);
-        
-        // Chuyển đến trang xem trước
+
+        // Navigate to preview page
         router.push("/(face-register)/preview-face");
       }, 1500);
     }
@@ -361,6 +369,8 @@ const Captureface = () => {
   };
 
   const handleFacesDetected = (event: FaceDetectionResult) => {
+    if (!instructionAgreed) return;
+
     const { faces } = event;
     if (faces && faces.length > 0) {
       const faceData = faces[0] as unknown as FaceData;
@@ -375,9 +385,9 @@ const Captureface = () => {
     }
   };
 
-  // Xử lý khi người dùng nhấn nút back
+  // Handle back button press
   const handleBackPress = () => {
-    // Nếu đang trong quá trình chụp (sau trạng thái "start" và trước "complete")
+    // If in the capture process (after "start" and before "complete")
     if (captureState !== "start" && captureState !== "complete") {
       Alert.alert(
         "Xác nhận hủy",
@@ -404,13 +414,11 @@ const Captureface = () => {
     if (cameraRef.current && !isTakingPicture) {
       setIsTakingPicture(true);
       try {
-        
         const photo = await cameraRef.current.takePictureAsync({
           quality: 0.85,
           base64: true,
         });
 
-        // Thêm nhãn cho ảnh dựa vào trạng thái hiện tại
         const labeledPhoto = {
           ...photo,
           label: captureState,
@@ -426,13 +434,18 @@ const Captureface = () => {
     }
   };
 
+  const handleInstructionAgree = () => {
+    setInstructionAgreed(true);
+    setShowInstructions(false);
+  };
+
   if (hasPermission === null) {
     return <View />;
   }
 
   if (hasPermission === false) {
     return (
-      <View style={styles.permissionContainer}>
+      <SafeAreaView style={styles.permissionContainer}>
         <Text style={styles.whiteText}>Không có quyền truy cập camera</Text>
         <TouchableOpacity
           onPress={async () => {
@@ -443,7 +456,7 @@ const Captureface = () => {
         >
           <Text style={styles.whiteText}>Cấp quyền camera</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -488,7 +501,7 @@ const Captureface = () => {
   const cameraHeight = cameraWidth / aspectRatio;
 
   return (
-    <View
+    <SafeAreaView
       style={[
         styles.container,
         { paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 },
@@ -500,7 +513,7 @@ const Captureface = () => {
           <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
             <MaterialIcons name="arrow-back" size={24} color="white" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Chụp ảnh khuôn mặt</Text>
+          <Text style={styles.headerTitle}>Xác thực khuôn mặt</Text>
         </View>
       </View>
 
@@ -520,199 +533,124 @@ const Captureface = () => {
           }}
           ratio="4:3"
         >
-          <View style={styles.overlay}>
-            <View style={styles.overlayContent}>
-              <View style={styles.cameraFrame}>
-                <View style={styles.cornerTL}>
-                  <View style={styles.cornerHorizontal} />
-                  <View style={styles.cornerVertical} />
-                </View>
-                <View style={styles.cornerTR}>
-                  <View style={styles.cornerHorizontal} />
-                  <View style={styles.cornerVertical} />
-                </View>
-                <View style={styles.cornerBL}>
-                  <View style={styles.cornerHorizontal} />
-                  <View style={styles.cornerVertical} />
-                </View>
-                <View style={styles.cornerBR}>
-                  <View style={styles.cornerHorizontal} />
-                  <View style={styles.cornerVertical} />
-                </View>
-                {captureState !== "complete" && captureState !== "start" && (
-                  <Animated.View
-                    style={[
-                      styles.arrow,
-                      { opacity: arrowOpacity },
-                      getArrowTransformStyle(),
-                      captureState === "left" && styles.arrowLeft,
-                      captureState === "right" && styles.arrowRight,
-                      captureState === "up" && styles.arrowUp,
-                      captureState === "down" && styles.arrowDown,
-                    ]}
-                  >
-                    <MaterialIcons
-                      name={
-                        captureState === "left"
-                          ? "arrow-back"
-                          : captureState === "right"
-                          ? "arrow-forward"
-                          : captureState === "up"
-                          ? "arrow-upward"
-                          : "arrow-downward"
-                      }
-                      size={40}
-                      color="white"
-                    />
-                  </Animated.View>
-                )}
-              </View>
-              {isCountingDown && countdownOverlayContent()}
-              <Text style={styles.statusText}>{getStatusText()}</Text>
-              {__DEV__ && detectedFace && (
-                <>
-                  {detectedFace.leftEyePosition && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: detectedFace.leftEyePosition.x,
-                        top: detectedFace.leftEyePosition.y,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: "blue",
-                      }}
-                    />
-                  )}
-                  {detectedFace.rightEyePosition && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: detectedFace.rightEyePosition.x,
-                        top: detectedFace.rightEyePosition.y,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: "blue",
-                      }}
-                    />
-                  )}
-                  {detectedFace.noseBasePosition && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: detectedFace.noseBasePosition.x,
-                        top: detectedFace.noseBasePosition.y,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: "red",
-                      }}
-                    />
-                  )}
-                  {detectedFace.leftMouthPosition && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: detectedFace.leftMouthPosition.x,
-                        top: detectedFace.leftMouthPosition.y,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: "green",
-                      }}
-                    />
-                  )}
-                  {detectedFace.rightMouthPosition && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        left: detectedFace.rightMouthPosition.x,
-                        top: detectedFace.rightMouthPosition.y,
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: "green",
-                      }}
-                    />
-                  )}
-                  <View
-                    style={{
-                      position: "absolute",
-                      left: 20,
-                      top: 20,
-                      backgroundColor: "rgba(0,0,0,0.5)",
-                      padding: 8,
-                      borderRadius: 4,
-                    }}
-                  >
-                    <Text style={{ color: "white", fontSize: 12 }}>
-                      YawAngle: {(detectedFace.yawAngle || 0).toFixed(1)}°
-                    </Text>
-                    <Text style={{ color: "white", fontSize: 12 }}>
-                      RollAngle: {(detectedFace.rollAngle || 0).toFixed(1)}°
+          {instructionAgreed && (
+            <View style={styles.overlay}>
+              <View style={styles.overlayContent}>
+                {captureState !== "start" && (
+                  <View style={styles.stepIndicator}>
+                    <Text style={styles.stepText}>
+                      {getCurrentStepDescription()}
                     </Text>
                   </View>
-                </>
-              )}
-              <View style={styles.progressContainer}>
-                <View style={[styles.progressBar, styles.progressBarFull]} />
-                <View
-                  style={[
-                    styles.progressBar,
-                    (captureState === "center" ||
-                      captureState === "left" ||
-                      captureState === "right" ||
-                      captureState === "up" ||
-                      captureState === "down" ||
-                      captureState === "complete") &&
-                      styles.progressBarFull,
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.progressBar,
-                    (captureState === "left" ||
-                      captureState === "right" ||
-                      captureState === "up" ||
-                      captureState === "down" ||
-                      captureState === "complete") &&
-                      styles.progressBarFull,
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.progressBar,
-                    (captureState === "right" ||
-                      captureState === "up" ||
-                      captureState === "down" ||
-                      captureState === "complete") &&
-                      styles.progressBarFull,
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.progressBar,
-                    (captureState === "up" ||
-                      captureState === "down" ||
-                      captureState === "complete") &&
-                      styles.progressBarFull,
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.progressBar,
-                    (captureState === "down" || captureState === "complete") &&
-                      styles.progressBarFull,
-                  ]}
-                />
+                )}
+
+                <View style={styles.cameraFrame}>
+                  <View style={styles.cornerTL}>
+                    <View style={styles.cornerHorizontal} />
+                    <View style={styles.cornerVertical} />
+                  </View>
+                  <View style={styles.cornerTR}>
+                    <View style={styles.cornerHorizontal} />
+                    <View style={styles.cornerVertical} />
+                  </View>
+                  <View style={styles.cornerBL}>
+                    <View style={styles.cornerHorizontal} />
+                    <View style={styles.cornerVertical} />
+                  </View>
+                  <View style={styles.cornerBR}>
+                    <View style={styles.cornerHorizontal} />
+                    <View style={styles.cornerVertical} />
+                  </View>
+                  {captureState !== "complete" && captureState !== "start" && (
+                    <Animated.View
+                      style={[
+                        styles.arrow,
+                        { opacity: arrowOpacity },
+                        getArrowTransformStyle(),
+                        captureState === "left" && styles.arrowLeft,
+                        captureState === "right" && styles.arrowRight,
+                        captureState === "up" && styles.arrowUp,
+                        captureState === "down" && styles.arrowDown,
+                      ]}
+                    >
+                      <MaterialIcons
+                        name={
+                          captureState === "left"
+                            ? "arrow-back"
+                            : captureState === "right"
+                            ? "arrow-forward"
+                            : captureState === "up"
+                            ? "arrow-upward"
+                            : "arrow-downward"
+                        }
+                        size={40}
+                        color="white"
+                      />
+                    </Animated.View>
+                  )}
+                </View>
+                {isCountingDown && countdownOverlayContent()}
+                <Text style={styles.statusText}>{getStatusText()}</Text>
+
+                <View style={styles.progressContainer}>
+                  <View
+                    style={[
+                      styles.progressBar,
+                      (captureState === "center" ||
+                        captureState === "left" ||
+                        captureState === "right" ||
+                        captureState === "up" ||
+                        captureState === "down" ||
+                        captureState === "complete") &&
+                        styles.progressBarFull,
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.progressBar,
+                      (captureState === "left" ||
+                        captureState === "right" ||
+                        captureState === "up" ||
+                        captureState === "down" ||
+                        captureState === "complete") &&
+                        styles.progressBarFull,
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.progressBar,
+                      (captureState === "right" ||
+                        captureState === "up" ||
+                        captureState === "down" ||
+                        captureState === "complete") &&
+                        styles.progressBarFull,
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.progressBar,
+                      (captureState === "up" ||
+                        captureState === "down" ||
+                        captureState === "complete") &&
+                        styles.progressBarFull,
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.progressBar,
+                      (captureState === "down" ||
+                        captureState === "complete") &&
+                        styles.progressBarFull,
+                    ]}
+                  />
+                </View>
               </View>
             </View>
-          </View>
+          )}
         </Camera>
       </View>
 
-      {/* Overlay loading khi lưu file */}
+      {/* Loading overlay when saving photos */}
       {isTakingPicture && (
         <View style={styles.loadingOverlay}>
           <ActivityIndicator size="large" color="white" />
@@ -720,48 +658,206 @@ const Captureface = () => {
         </View>
       )}
 
-      {/* Guide Overlay - đã sửa thành dạng overlay trên toàn màn hình */}
-      {showGuide && (
-        <View style={styles.guideOverlay}>
-          <View style={styles.guideCard}>
-            <View style={styles.guideHeader}>
-              <Text style={styles.guideTitle}>Hướng dẫn chụp ảnh</Text>
-              <TouchableOpacity onPress={() => setShowGuide(false)}>
-                <MaterialIcons name="close" size={24} color="black" />
+      {/* Enhanced Instruction Modal */}
+      {showInstructions && (
+        <Modal
+          visible={showInstructions}
+          animationType="fade"
+          transparent={true}
+        >
+          <View style={instructionStyles.modalOverlay}>
+            <View style={instructionStyles.instructionCard}>
+              <View style={instructionStyles.instructionHeader}>
+                <Text style={instructionStyles.instructionTitle}>
+                  Hướng dẫn xác thực khuôn mặt
+                </Text>
+                <TouchableOpacity onPress={() => setShowInstructions(false)}>
+                  <MaterialIcons name="close" size={24} color="white" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={instructionStyles.instructionContent}>
+                <View style={instructionStyles.infoItem}>
+                  <View style={instructionStyles.iconContainer}>
+                    <Ionicons name="sunny" size={24} color="#FFD700" />
+                  </View>
+                  <Text style={instructionStyles.infoText}>
+                    Đảm bảo bạn ở nơi có đủ ánh sáng để camera có thể nhận diện
+                    rõ khuôn mặt
+                  </Text>
+                </View>
+
+                <View style={instructionStyles.infoItem}>
+                  <View style={instructionStyles.iconContainer}>
+                    <Ionicons name="glasses-outline" size={24} color="white" />
+                  </View>
+                  <Text style={instructionStyles.infoText}>
+                    Tháo kính, mũ và các vật che khuôn mặt khác trước khi bắt
+                    đầu
+                  </Text>
+                </View>
+
+                <View style={instructionStyles.infoItem}>
+                  <View style={instructionStyles.iconContainer}>
+                    <Ionicons
+                      name="phone-portrait-outline"
+                      size={24}
+                      color="white"
+                    />
+                  </View>
+                  <Text style={instructionStyles.infoText}>
+                    Giữ điện thoại ở khoảng cách 30-50cm từ khuôn mặt của bạn
+                  </Text>
+                </View>
+
+                <View style={instructionStyles.infoItem}>
+                  <View style={instructionStyles.iconContainer}>
+                    <Ionicons name="sync-outline" size={24} color="white" />
+                  </View>
+                  <Text style={instructionStyles.infoText}>
+                    Quá trình sẽ yêu cầu bạn nhìn thẳng và xoay mặt theo các
+                    hướng khác nhau
+                  </Text>
+                </View>
+
+                <View style={instructionStyles.privacyNote}>
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={20}
+                    color="#3B82F6"
+                  />
+                  <Text style={instructionStyles.privacyText}>
+                    Dữ liệu khuôn mặt của bạn được mã hóa và chỉ được sử dụng
+                    cho mục đích xác thực danh tính
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={instructionStyles.agreeButton}
+                onPress={handleInstructionAgree}
+              >
+                <Text style={instructionStyles.agreeButtonText}>
+                  Tôi đồng ý và tiếp tục
+                </Text>
               </TouchableOpacity>
             </View>
-            <View>
-              <Text style={styles.guideText}>
-                Làm theo hướng dẫn để chụp ảnh khuôn mặt
-              </Text>
-              <Text style={styles.guideSubtext}>
-                Vui lòng nhìn theo hướng mũi tên để chụp đủ các góc khuôn mặt
-              </Text>
-            </View>
           </View>
-        </View>
+        </Modal>
       )}
-    </View>
+    </SafeAreaView>
   );
 };
 
-const additionalStyles = StyleSheet.create({
-  countdownOverlay: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
+// Styles for the enhanced instruction modal
+const instructionStyles = StyleSheet.create({
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.8)",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  },
+  instructionCard: {
+    width: "85%",
+    backgroundColor: "#1A1A1A",
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#333",
+  },
+  instructionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#333",
+    backgroundColor: "#121212",
+  },
+  instructionTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "white",
+  },
+  instructionContent: {
+    padding: 20,
+  },
+  infoItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 20,
+  },
+  iconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(59, 130, 246, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  infoText: {
+    fontSize: 15,
+    color: "#E0E0E0",
+    flex: 1,
+    lineHeight: 22,
+  },
+  privacyNote: {
+    flexDirection: "row",
+    backgroundColor: "rgba(59, 130, 246, 0.1)",
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 12,
+    alignItems: "flex-start",
+  },
+  privacyText: {
+    color: "#A0A0A0",
+    fontSize: 13,
+    marginLeft: 8,
+    flex: 1,
+    lineHeight: 18,
+  },
+  agreeButton: {
+    backgroundColor: "#3B82F6",
+    padding: 16,
+    alignItems: "center",
+  },
+  agreeButtonText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});
+
+// Styles for countdown
+const countdownStyles = StyleSheet.create({
+  countdownContainer: {
+    position: "absolute",
+    top: 90,
+    left: 0,
+    right: 0,
+    alignItems: "center",
     zIndex: 100,
   },
+  countdownBox: {
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#3B82F6",
+  },
   countdownText: {
-    fontSize: 80,
+    fontSize: 42,
     fontWeight: "bold",
     color: "white",
-    textShadowColor: "rgba(0, 0, 0, 0.75)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 5,
+  },
+  countdownInstructions: {
+    fontSize: 16,
+    color: "white",
+    marginBottom: 5,
+    textAlign: "center",
   },
 });
 
@@ -825,6 +921,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  stepIndicator: {
+    position: "absolute",
+    top: 20,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    paddingVertical: 8,
+  },
+  stepText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "600",
+  },
   cameraFrame: {
     width: 256,
     height: 384,
@@ -880,6 +990,9 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginTop: 20,
     textAlign: "center",
+    textShadowColor: "rgba(0, 0, 0, 0.5)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
   },
   debugText: {
     color: "#00FF00",
@@ -915,42 +1028,26 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     flexDirection: "row",
-    marginTop: 16,
+    marginTop: 24,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    borderRadius: 12,
+    padding: 6,
   },
   progressBar: {
-    width: 30,
-    height: 4,
+    width: 36,
+    height: 6,
     backgroundColor: "rgba(255, 255, 255, 0.3)",
-    marginHorizontal: 2,
-    borderRadius: 2,
+    marginHorizontal: 3,
+    borderRadius: 3,
   },
   progressBarFull: {
     backgroundColor: "#3B82F6",
   },
   bottomSection: {
     backgroundColor: "#121212",
-    height: 60, // Giảm chiều cao vì đã bỏ nút manual capture
+    height: 60,
   },
-  countdownOverlay: additionalStyles.countdownOverlay,
-  countdownText: additionalStyles.countdownText,
   loadingOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 200,
-  },
-  loadingText: {
-    marginTop: 10,
-    fontSize: 18,
-    color: "white",
-  },
-  // Styles mới cho card hướng dẫn dạng overlay
-  guideOverlay: {
     position: "absolute",
     top: 0,
     left: 0,
@@ -959,67 +1056,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.7)",
     justifyContent: "center",
     alignItems: "center",
-    zIndex: 300,
+    zIndex: 200,
   },
-  guideCard: {
-    width: "85%",
-    backgroundColor: "white",
-    borderRadius: 12,
-    padding: 20,
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-  },
-  guideHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  guideTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  guideText: {
-    textAlign: "center",
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  guideSubtext: {
-    textAlign: "center",
-    fontSize: 14,
-    color: "#666",
-  },
-});
-
-const countdownStyles = StyleSheet.create({
-  countdownContainer: {
-    position: "absolute",
-    top: 90,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    zIndex: 100,
-  },
-  countdownBox: {
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  countdownText: {
-    fontSize: 42,
-    fontWeight: "bold",
+  loadingText: {
+    marginTop: 10,
+    fontSize: 18,
     color: "white",
-  },
-  countdownInstructions: {
-    fontSize: 16,
-    color: "white",
-    marginBottom: 5,
-    textAlign: "center",
   },
 });
 

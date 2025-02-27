@@ -12,19 +12,16 @@ import {
   ActivityIndicator,
   Modal,
   TouchableWithoutFeedback,
-  ViewStyle,
-  TextStyle,
-  ImageStyle
+  SafeAreaView,
+  Animated,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { capturesStore } from "../../store/capturesStore";
-
-type ButtonStyle = "default" | "destructive" | "cancel";
 
 interface DialogButton {
   text: string;
-  style?: ButtonStyle;
+  style?: "destructive" | "cancel" | "default";
   onPress: () => void;
 }
 
@@ -36,29 +33,53 @@ interface CustomDialogProps {
   onBackdropPress: () => void;
 }
 
-interface CapturePhoto {
-  uri: string;
-  label?: string;
-}
+const CustomDialog = ({
+  visible,
+  title,
+  message,
+  buttons,
+  onBackdropPress,
+}: CustomDialogProps) => {
+  // Animation for the dialog entrance
+  const [fadeAnim] = useState(new Animated.Value(0));
+  const [scaleAnim] = useState(new Animated.Value(0.9));
 
-const CustomDialog: React.FC<CustomDialogProps> = ({ 
-  visible, 
-  title, 
-  message, 
-  buttons, 
-  onBackdropPress 
-}) => {
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scaleAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.9);
+    }
+  }, [visible]);
+
   return (
     <Modal
       transparent={true}
       visible={visible}
-      animationType="fade"
+      animationType="none"
       onRequestClose={onBackdropPress}
     >
       <TouchableWithoutFeedback onPress={onBackdropPress}>
-        <View style={styles.modalOverlay}>
+        <Animated.View style={[styles.modalOverlay, { opacity: fadeAnim }]}>
           <TouchableWithoutFeedback>
-            <View style={styles.dialogContainer}>
+            <Animated.View
+              style={[
+                styles.dialogContainer,
+                { transform: [{ scale: scaleAnim }] },
+              ]}
+            >
               <View style={styles.dialogHeader}>
                 <Text style={styles.dialogTitle}>{title}</Text>
               </View>
@@ -66,22 +87,25 @@ const CustomDialog: React.FC<CustomDialogProps> = ({
                 <Text style={styles.dialogMessage}>{message}</Text>
               </View>
               <View style={styles.dialogFooter}>
-                {buttons.map((button, index) => (
+                {buttons.map((button: DialogButton, index: number) => (
                   <TouchableOpacity
                     key={index}
                     style={[
                       styles.dialogButton,
-                      button.style === "destructive" && styles.destructiveButton,
+                      button.style === "destructive" &&
+                        styles.destructiveButton,
                       button.style === "cancel" && styles.cancelButton,
-                      index < buttons.length - 1 && styles.buttonWithRightMargin
+                      index < buttons.length - 1 &&
+                        styles.buttonWithRightMargin,
                     ]}
                     onPress={button.onPress}
                   >
                     <Text
                       style={[
                         styles.dialogButtonText,
-                        button.style === "destructive" && styles.destructiveButtonText,
-                        button.style === "cancel" && styles.cancelButtonText
+                        button.style === "destructive" &&
+                          styles.destructiveButtonText,
+                        button.style === "cancel" && styles.cancelButtonText,
                       ]}
                     >
                       {button.text}
@@ -89,55 +113,77 @@ const CustomDialog: React.FC<CustomDialogProps> = ({
                   </TouchableOpacity>
                 ))}
               </View>
-            </View>
+            </Animated.View>
           </TouchableWithoutFeedback>
-        </View>
+        </Animated.View>
       </TouchableWithoutFeedback>
     </Modal>
   );
 };
 
-// Main component
-const PreviewFace: React.FC = () => {
+const PreviewFace = () => {
   const router = useRouter();
   const { captures, clearCaptures } = capturesStore();
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [retakeDialogVisible, setRetakeDialogVisible] = useState<boolean>(false);
-  const [successDialogVisible, setSuccessDialogVisible] = useState<boolean>(false);
-  const [errorDialogVisible, setErrorDialogVisible] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [retakeDialogVisible, setRetakeDialogVisible] = useState(false);
+  const [successDialogVisible, setSuccessDialogVisible] = useState(false);
+  const [errorDialogVisible, setErrorDialogVisible] = useState(false);
 
-  // Kiểm tra nếu không có ảnh, chuyển về trang chụp
+  // Proper type for selectedImageIndex state
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(
+    null
+  );
+
+  // Animation values for image card entrance
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const slideAnim = React.useRef(new Animated.Value(50)).current;
+
+  // Check if there are no images, redirect to capture page
   useEffect(() => {
     if (captures.length === 0) {
       router.replace("/capture-face");
+    } else {
+      // Animate the entrance of the components
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]).start();
     }
   }, [captures, router]);
 
-  // Hàm xử lý khi quay lại chụp ảnh
-  const handleRetake = (): void => {
+  // Handle retake action
+  const handleRetake = () => {
     setRetakeDialogVisible(true);
   };
 
-  const confirmRetake = (): void => {
+  const confirmRetake = () => {
     clearCaptures();
     router.replace("/(face-register)/captureface");
     setRetakeDialogVisible(false);
   };
 
-  // Hàm xử lý khi gửi yêu cầu đăng ký
-  const handleSubmit = async (): Promise<void> => {
+  // Handle submit registration
+  const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // TODO: Thay thế bằng logic gửi ảnh đến server của bạn
-      console.log("Gửi yêu cầu đăng ký với", captures.length, "ảnh");
-      
-      // Giả lập delay call API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Xóa ảnh sau khi gửi thành công
+      // TODO: Replace with your server API call
+      console.log("Submitting registration with", captures.length, "photos");
+
+      // Simulate API delay
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      // Clear captures after successful submission
       clearCaptures();
-      
-      // Hiển thị thông báo thành công
+
+      // Show success message
       setSuccessDialogVisible(true);
     } catch (error) {
       setErrorDialogVisible(true);
@@ -147,13 +193,18 @@ const PreviewFace: React.FC = () => {
     }
   };
 
-  const handleSuccessConfirm = (): void => {
+  const handleSuccessConfirm = () => {
     setSuccessDialogVisible(false);
-    router.push("/"); // Chuyển về trang chủ
+    router.push("/"); // Navigate to home screen
   };
 
-  // Function để lấy tên hiển thị cho từng loại ảnh
-  const getLabelName = (label?: string): string => {
+  // Define a type for the photo label
+  type PhotoLabel = "center" | "left" | "right" | "up" | "down" | string;
+
+  // Function to get display name for each image type
+  const getLabelName = (label: PhotoLabel | undefined): string => {
+    if (!label) return "Ảnh không xác định";
+
     switch (label) {
       case "center":
         return "Nhìn thẳng";
@@ -166,8 +217,17 @@ const PreviewFace: React.FC = () => {
       case "down":
         return "Nhìn xuống";
       default:
-        return `Ảnh ${captures.findIndex(c => c.uri === captures.find(p => p.label === label)?.uri) + 1}`;
+        return `Ảnh ${
+          captures.findIndex(
+            (c) => c.uri === captures.find((p) => p.label === label)?.uri
+          ) + 1
+        }`;
     }
+  };
+
+  // Handle image tap to show larger preview
+  const handleImageTap = (index: number) => {
+    setSelectedImageIndex(index);
   };
 
   if (captures.length === 0) {
@@ -179,77 +239,158 @@ const PreviewFace: React.FC = () => {
   }
 
   return (
-    <View style={[
-      styles.container,
-      { paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 },
-    ]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 },
+      ]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backButton}
+          >
             <MaterialIcons name="arrow-back" size={24} color="white" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Xác nhận ảnh khuôn mặt</Text>
+          <Text style={styles.headerTitle}>Xác nhận ảnh xác thực</Text>
         </View>
       </View>
 
       {/* Main Content */}
-      <View style={styles.content}>
-        <Text style={styles.instructions}>
-          Vui lòng kiểm tra lại ảnh khuôn mặt của bạn trước khi gửi yêu cầu đăng ký
-        </Text>
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          },
+        ]}
+      >
+        <View style={styles.instructionsContainer}>
+          <Text style={styles.instructions}>
+            Kiểm tra lại ảnh khuôn mặt của bạn trước khi gửi yêu cầu
+          </Text>
+          <View style={styles.captureStatusContainer}>
+            <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+            <Text style={styles.captureStatusText}>
+              Đã chụp đầy đủ {captures.length}/5 ảnh
+            </Text>
+          </View>
+        </View>
 
         {/* Image Gallery */}
-        <ScrollView 
-          horizontal 
+        <ScrollView
+          horizontal
           style={styles.imagesScrollView}
           contentContainerStyle={styles.imagesContainer}
           showsHorizontalScrollIndicator={false}
         >
-          {captures.map((photo: CapturePhoto, index: number) => (
-            <View key={index} style={styles.imageWrapper}>
-              <Image 
-                source={{ uri: photo.uri }} 
-                style={styles.capturedImage} 
+          {captures.map((photo, index) => (
+            <TouchableOpacity
+              key={index}
+              style={styles.imageWrapper}
+              onPress={() => handleImageTap(index)}
+              activeOpacity={0.8}
+            >
+              <Image
+                source={{ uri: photo.uri }}
+                style={styles.capturedImage}
                 resizeMode="cover"
               />
-              <Text style={styles.imageLabel}>
-                {getLabelName(photo.label)}
-              </Text>
-            </View>
+              <View style={styles.imageLabelContainer}>
+                <Text style={styles.imageLabel}>
+                  {getLabelName(photo.label)}
+                </Text>
+              </View>
+            </TouchableOpacity>
           ))}
         </ScrollView>
 
         <View style={styles.infoContainer}>
-          <MaterialIcons name="info-outline" size={20} color="#3B82F6" />
+          <Ionicons
+            name="information-circle-outline"
+            size={22}
+            color="#3B82F6"
+          />
           <Text style={styles.infoText}>
             Quá trình đăng ký có thể mất vài phút để xác thực danh tính của bạn
           </Text>
         </View>
-      </View>
+      </Animated.View>
 
       {/* Footer Buttons */}
       <View style={styles.footer}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.button, styles.secondaryButton]}
           onPress={handleRetake}
           disabled={isSubmitting}
         >
+          <Ionicons
+            name="camera-outline"
+            size={20}
+            color="#3B82F6"
+            style={styles.buttonIcon}
+          />
           <Text style={styles.secondaryButtonText}>Chụp lại</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[styles.button, styles.primaryButton, isSubmitting && styles.disabledButton]}
+
+        <TouchableOpacity
+          style={[
+            styles.button,
+            styles.primaryButton,
+            isSubmitting && styles.disabledButton,
+          ]}
           onPress={handleSubmit}
           disabled={isSubmitting}
         >
           {isSubmitting ? (
             <ActivityIndicator size="small" color="white" />
           ) : (
-            <Text style={styles.primaryButtonText}>Gửi yêu cầu</Text>
+            <>
+              <Ionicons
+                name="send-outline"
+                size={20}
+                color="white"
+                style={styles.buttonIcon}
+              />
+              <Text style={styles.primaryButtonText}>Gửi yêu cầu</Text>
+            </>
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Full Screen Image Preview */}
+      <Modal
+        visible={selectedImageIndex !== null}
+        transparent={true}
+        animationType="fade"
+      >
+        <View style={styles.fullScreenPreview}>
+          <TouchableOpacity
+            style={styles.closePreviewButton}
+            onPress={() => setSelectedImageIndex(null)}
+          >
+            <Ionicons name="close-circle" size={36} color="white" />
+          </TouchableOpacity>
+
+          {selectedImageIndex !== null && (
+            <Image
+              source={{ uri: captures[selectedImageIndex].uri }}
+              style={styles.fullScreenImage}
+              resizeMode="contain"
+            />
+          )}
+
+          <View style={styles.previewInfo}>
+            <Text style={styles.previewInfoText}>
+              {selectedImageIndex !== null &&
+                getLabelName(captures[selectedImageIndex].label)}
+            </Text>
+          </View>
+        </View>
+      </Modal>
 
       {/* Custom Dialogs */}
       <CustomDialog
@@ -260,13 +401,13 @@ const PreviewFace: React.FC = () => {
           {
             text: "Hủy",
             style: "cancel",
-            onPress: () => setRetakeDialogVisible(false)
+            onPress: () => setRetakeDialogVisible(false),
           },
           {
             text: "Chụp lại",
             style: "destructive",
-            onPress: confirmRetake
-          }
+            onPress: confirmRetake,
+          },
         ]}
         onBackdropPress={() => setRetakeDialogVisible(false)}
       />
@@ -274,12 +415,12 @@ const PreviewFace: React.FC = () => {
       <CustomDialog
         visible={successDialogVisible}
         title="Gửi yêu cầu thành công"
-        message="Yêu cầu đăng ký của bạn đã được gửi thành công. Vui lòng chờ xác nhận."
+        message="Yêu cầu đăng ký của bạn đã được gửi thành công. Chúng tôi sẽ thông báo cho bạn khi xác thực hoàn tất."
         buttons={[
           {
-            text: "OK",
-            onPress: handleSuccessConfirm
-          }
+            text: "Đã hiểu",
+            onPress: handleSuccessConfirm,
+          },
         ]}
         onBackdropPress={() => setSuccessDialogVisible(false)}
       />
@@ -291,57 +432,16 @@ const PreviewFace: React.FC = () => {
         buttons={[
           {
             text: "Đóng",
-            onPress: () => setErrorDialogVisible(false)
-          }
+            onPress: () => setErrorDialogVisible(false),
+          },
         ]}
         onBackdropPress={() => setErrorDialogVisible(false)}
       />
-    </View>
+    </SafeAreaView>
   );
 };
 
-// Styles with TypeScript interfaces
-interface Styles {
-  container: ViewStyle;
-  loadingContainer: ViewStyle;
-  header: ViewStyle;
-  headerContent: ViewStyle;
-  backButton: ViewStyle;
-  headerTitle: TextStyle;
-  content: ViewStyle;
-  instructions: TextStyle;
-  imagesScrollView: ViewStyle;
-  imagesContainer: ViewStyle;
-  imageWrapper: ViewStyle;
-  capturedImage: ImageStyle;
-  imageLabel: TextStyle;
-  infoContainer: ViewStyle;
-  infoText: TextStyle;
-  footer: ViewStyle;
-  button: ViewStyle;
-  primaryButton: ViewStyle;
-  secondaryButton: ViewStyle;
-  disabledButton: ViewStyle;
-  primaryButtonText: TextStyle;
-  secondaryButtonText: TextStyle;
-  modalOverlay: ViewStyle;
-  dialogContainer: ViewStyle;
-  dialogHeader: ViewStyle;
-  dialogTitle: TextStyle;
-  dialogContent: ViewStyle;
-  dialogMessage: TextStyle;
-  dialogFooter: ViewStyle;
-  dialogButton: ViewStyle;
-  destructiveButton: ViewStyle;
-  cancelButton: ViewStyle;
-  buttonWithRightMargin: ViewStyle;
-  dialogButtonText: TextStyle;
-  destructiveButtonText: TextStyle;
-  cancelButtonText: TextStyle;
-}
-
-const styles = StyleSheet.create<Styles>({
-  // Original styles
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#121212",
@@ -377,18 +477,35 @@ const styles = StyleSheet.create<Styles>({
     flex: 1,
     padding: 16,
   },
+  instructionsContainer: {
+    marginBottom: 16,
+    marginTop: 8,
+    alignItems: "center",
+  },
   instructions: {
     color: "white",
     fontSize: 16,
     textAlign: "center",
-    marginBottom: 24,
-    marginTop: 8,
+    marginBottom: 12,
+  },
+  captureStatusContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(76, 175, 80, 0.1)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  captureStatusText: {
+    color: "#A5D6A7",
+    fontSize: 14,
+    marginLeft: 6,
+    fontWeight: "500",
   },
   imagesScrollView: {
     flexGrow: 0,
   },
   imagesContainer: {
-    paddingHorizontal: 8,
     paddingVertical: 16,
     alignItems: "center",
   },
@@ -396,33 +513,48 @@ const styles = StyleSheet.create<Styles>({
     marginHorizontal: 8,
     alignItems: "center",
     width: 160,
+    backgroundColor: "#1E1E1E",
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#333",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
   capturedImage: {
-    width: 140,
-    height: 180,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#3B82F6",
+    width: 160,
+    height: 200,
+  },
+  imageLabelContainer: {
+    width: "100%",
+    backgroundColor: "#1A1A1A",
+    paddingVertical: 10,
+    alignItems: "center",
   },
   imageLabel: {
     color: "white",
-    marginTop: 12,
     fontSize: 14,
     fontWeight: "500",
   },
   infoContainer: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: "rgba(59, 130, 246, 0.1)",
     padding: 16,
-    borderRadius: 8,
+    borderRadius: 12,
     marginTop: 24,
+    borderWidth: 1,
+    borderColor: "rgba(59, 130, 246, 0.2)",
   },
   infoText: {
     color: "#E0E0E0",
     fontSize: 14,
-    marginLeft: 8,
+    marginLeft: 10,
     flex: 1,
+    lineHeight: 20,
   },
   footer: {
     flexDirection: "row",
@@ -433,16 +565,20 @@ const styles = StyleSheet.create<Styles>({
   button: {
     flex: 1,
     height: 48,
-    borderRadius: 8,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     marginHorizontal: 8,
+    flexDirection: "row",
+  },
+  buttonIcon: {
+    marginRight: 8,
   },
   primaryButton: {
     backgroundColor: "#3B82F6",
   },
   secondaryButton: {
-    backgroundColor: "transparent",
+    backgroundColor: "rgba(59, 130, 246, 0.1)",
     borderWidth: 1,
     borderColor: "#3B82F6",
   },
@@ -461,17 +597,49 @@ const styles = StyleSheet.create<Styles>({
     fontWeight: "600",
   },
 
-  // Added Dialog Styles
+  // Full Screen Preview styles
+  fullScreenPreview: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.95)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  closePreviewButton: {
+    position: "absolute",
+    top: Platform.OS === "ios" ? 50 : 30,
+    right: 20,
+    zIndex: 100,
+  },
+  fullScreenImage: {
+    width: "90%",
+    height: "70%",
+    borderRadius: 12,
+  },
+  previewInfo: {
+    position: "absolute",
+    bottom: 80,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    borderRadius: 20,
+  },
+  previewInfoText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "500",
+  },
+
+  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
     justifyContent: "center",
     alignItems: "center",
   },
   dialogContainer: {
     width: "80%",
     backgroundColor: "#1E1E1E",
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#333",
@@ -507,7 +675,7 @@ const styles = StyleSheet.create<Styles>({
     paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: "#3B82F6",
   },
   destructiveButton: {
