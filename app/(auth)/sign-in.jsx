@@ -5,7 +5,8 @@ import { View, Text, ScrollView, Dimensions, Alert, Image } from "react-native";
 
 import { images } from "../../constants";
 import { CustomButton, FormField } from "../../components";
-import { getCurrentUser, signIn } from "../../lib/appwrite";
+// Import from auth.js instead of appwrite.js
+import { employeeLogin, getCurrentUser } from "../../lib/auth";
 import { useGlobalContext } from "../../context/GlobalProvider";
 
 const SignIn = () => {
@@ -13,26 +14,32 @@ const SignIn = () => {
   const [isSubmitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     email: "",
-    password: "",
+    code: "", // Changed from password to code for employee login
   });
 
   const submit = async () => {
-    if (form.email === "" || form.password === "") {
+    if (form.email === "" || form.code === "") {
       Alert.alert("Error", "Please fill in all fields");
+      return;
     }
 
     setSubmitting(true);
 
     try {
-      await signIn(form.email, form.password);
-      const result = await getCurrentUser();
-      setUser(result);
+      // Use employeeLogin instead of signIn
+      const result = await employeeLogin(form.email, form.code);
+
+      // Set user data directly from the login response
+      setUser({
+        email: result.email,
+        name: result.employeeName,
+      });
       setIsLogged(true);
 
-      Alert.alert("Success", "User signed in successfully");
+      Alert.alert("Success", "Login successful");
       router.replace("/home");
     } catch (error) {
-      Alert.alert("Error", error.message);
+      Alert.alert("Error", error.message || "Login failed");
     } finally {
       setSubmitting(false);
     }
@@ -54,7 +61,7 @@ const SignIn = () => {
           />
 
           <Text className="text-2xl font-semibold text-white mt-10 font-psemibold">
-            Log in to Aora
+            Employee Login
           </Text>
 
           <FormField
@@ -66,29 +73,25 @@ const SignIn = () => {
           />
 
           <FormField
-            title="Password"
-            value={form.password}
-            handleChangeText={(e) => setForm({ ...form, password: e })}
+            title="Login Code"
+            value={form.code}
+            handleChangeText={(e) => setForm({ ...form, code: e })}
             otherStyles="mt-7"
+            keyboardType="default"
+            secureTextEntry={false} // No password hiding for code
           />
 
           <CustomButton
-            title="Sign In"
+            title="Login"
             handlePress={submit}
             containerStyles="mt-7"
             isLoading={isSubmitting}
           />
 
-          <View className="flex justify-center pt-5 flex-row gap-2">
-            <Text className="text-lg text-gray-100 font-pregular">
-              Don't have an account?
+          <View className="flex justify-center pt-5 flex-row">
+            <Text className="text-base text-gray-100 font-pregular text-center">
+              Enter your employee email and login code
             </Text>
-            <Link
-              href="/sign-up"
-              className="text-lg font-psemibold text-secondary"
-            >
-              Signup
-            </Link>
           </View>
         </View>
       </ScrollView>

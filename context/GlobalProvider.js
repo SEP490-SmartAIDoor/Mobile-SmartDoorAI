@@ -1,8 +1,17 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { router } from "expo-router";
+import { Alert } from "react-native";
+import { getCurrentUser, checkAuthStatus, logoutUser } from "../lib/auth";
 
-import { getCurrentUser } from "../lib/appwrite";
+const GlobalContext = createContext({
+  user: null,
+  setUser: () => {},
+  isLogged: false,
+  setIsLogged: () => {},
+  loading: false,
+  logout: () => {},
+});
 
-const GlobalContext = createContext();
 export const useGlobalContext = () => useContext(GlobalContext);
 
 const GlobalProvider = ({ children }) => {
@@ -11,23 +20,68 @@ const GlobalProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getCurrentUser()
-      .then((res) => {
-        if (res) {
-          setIsLogged(true);
-          setUser(res);
-        } else {
-          setIsLogged(false);
-          setUser(null);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    checkAuth();
   }, []);
+
+  const checkAuth = async () => {
+    setLoading(true);
+    try {
+      // Check if we have a valid session
+      const isAuthenticated = await checkAuthStatus();
+
+      if (isAuthenticated) {
+        const userData = await getCurrentUser();
+        setUser(userData);
+        setIsLogged(true);
+      } else {
+        setUser(null);
+        setIsLogged(false);
+      }
+    } catch (error) {
+      console.error("Error checking auth:", error);
+      setUser(null);
+      setIsLogged(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    // Add confirmation dialog
+    Alert.alert(
+      "Logout Confirmation",
+      "Are you sure you want to log out?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: async () => {
+            setLoading(true);
+            try {
+              console.log("Logging out user...");
+              await logoutUser();
+              console.log("Logout successful");
+              
+              // Reset state
+              setUser(null);
+              setIsLogged(false);
+              router.replace("/");
+            } catch (error) {
+              console.error("Error during logout:", error);
+              Alert.alert("Logout Error", "Failed to log out. Please try again.");
+            } finally {
+              setLoading(false);
+            }
+          }
+        }
+      ],
+      { cancelable: true }
+    );
+  };
 
   return (
     <GlobalContext.Provider
@@ -37,6 +91,7 @@ const GlobalProvider = ({ children }) => {
         user,
         setUser,
         loading,
+        logout: handleLogout,
       }}
     >
       {children}

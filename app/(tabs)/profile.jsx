@@ -1,87 +1,87 @@
+import { useState } from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { View, Image, FlatList, TouchableOpacity } from "react-native";
+import { View, Image, TouchableOpacity, Text } from "react-native";
 
 import { icons } from "../../constants";
-import useAppwrite from "../../lib/useAppwrite";
-import { getUserPosts, signOut } from "../../lib/appwrite";
+import { logoutUser } from "../../lib/auth"; // Use your custom auth functions
 import { useGlobalContext } from "../../context/GlobalProvider";
-import { EmptyState, InfoBox, VideoCard } from "../../components";
+import { EmptyState, InfoBox, Loader } from "../../components";
 
 const Profile = () => {
-  const { user, setUser, setIsLogged } = useGlobalContext();
-  const { data: posts } = useAppwrite(() => getUserPosts(user.$id));
+  const { user, logout } = useGlobalContext();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const logout = async () => {
-    await signOut();
-    setUser(null);
-    setIsLogged(false);
-
-    router.replace("/sign-in");
+  // Handle logout with confirmation
+  const handleLogout = () => {
+    logout(); // Use the logout function from GlobalContext
   };
+
+  if (!user) {
+    return (
+      <SafeAreaView className="bg-primary h-full">
+        <View className="flex-1 justify-center items-center">
+          <Text className="text-white text-lg">
+            Please login to view your profile
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="bg-primary h-full">
-      <FlatList
-        data={posts}
-        keyExtractor={(item) => item.$id}
-        renderItem={({ item }) => (
-          <VideoCard
-            title={item.title}
-            thumbnail={item.thumbnail}
-            video={item.video}
-            creator={item.creator.username}
-            avatar={item.creator.avatar}
-          />
-        )}
-        ListEmptyComponent={() => (
-          <EmptyState
-            title="No Videos Found"
-            subtitle="No videos found for this profile"
-          />
-        )}
-        ListHeaderComponent={() => (
-          <View className="w-full flex justify-center items-center mt-6 mb-12 px-4">
-            <TouchableOpacity
-              onPress={logout}
-              className="flex w-full items-end mb-10"
-            >
-              <Image
-                source={icons.logout}
-                resizeMode="contain"
-                className="w-6 h-6"
-              />
-            </TouchableOpacity>
+      <Loader isLoading={isLoading} />
 
-            <View className="w-16 h-16 border border-secondary rounded-lg flex justify-center items-center">
-              <Image
-                source={{ uri: user?.avatar }}
-                className="w-[90%] h-[90%] rounded-lg"
-                resizeMode="cover"
-              />
-            </View>
+      <View className="w-full flex justify-center items-center mt-6 mb-12 px-4">
+        <TouchableOpacity
+          onPress={handleLogout}
+          className="flex w-full items-end mb-10"
+        >
+          <Image
+            source={icons.logout}
+            resizeMode="contain"
+            className="w-6 h-6"
+          />
+        </TouchableOpacity>
 
-            <InfoBox
-              title={user?.username}
-              containerStyles="mt-5"
-              titleStyles="text-lg"
+        {/* Profile Avatar - create placeholder if none available */}
+        <View className="w-16 h-16 border border-secondary rounded-lg flex justify-center items-center bg-black-100">
+          {user.avatarUrl ? (
+            <Image
+              source={{ uri: user.avatarUrl }}
+              className="w-[90%] h-[90%] rounded-lg"
+              resizeMode="cover"
             />
+          ) : (
+            <Text className="text-xl text-white font-bold">
+              {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+            </Text>
+          )}
+        </View>
 
-            <View className="mt-5 flex flex-row">
-              <InfoBox
-                title={posts.length || 0}
-                subtitle="Posts"
-                titleStyles="text-xl"
-                containerStyles="mr-10"
-              />
-              <InfoBox
-                title="1.2k"
-                subtitle="Followers"
-                titleStyles="text-xl"
-              />
-            </View>
-          </View>
-        )}
+        <InfoBox
+          title={user.name || "Employee"}
+          containerStyles="mt-5"
+          titleStyles="text-lg"
+        />
+
+        <Text className="text-gray-100 text-sm mt-1">{user.email}</Text>
+
+        <View className="mt-5 flex flex-row">
+          <InfoBox
+            title="0"
+            subtitle="Posts"
+            titleStyles="text-xl"
+            containerStyles="mr-10"
+          />
+          <InfoBox title="1.2k" subtitle="Followers" titleStyles="text-xl" />
+        </View>
+      </View>
+
+      <EmptyState
+        title="No Videos Found"
+        subtitle="No videos found for this profile"
       />
     </SafeAreaView>
   );
