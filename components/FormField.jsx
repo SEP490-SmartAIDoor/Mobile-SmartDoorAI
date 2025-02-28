@@ -21,14 +21,14 @@ const FormField = ({
         <TextInput
           className="flex-1 text-white font-psemibold text-base"
           value={value}
-          placeholder={placeholder}
+          placeholder={placeholder || `Nhập ${title.toLowerCase()}...`}
           placeholderTextColor="#7B7B8B"
           onChangeText={handleChangeText}
-          secureTextEntry={title === "Password" && !showPassword}
+          secureTextEntry={(title === "Password" || title === "Mật Khẩu") && !showPassword}
           {...props}
         />
 
-        {title === "Password" && (
+        {(title === "Password" || title === "Mật Khẩu") && (
           <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
             <Image
               source={!showPassword ? icons.eye : icons.eyeHide}

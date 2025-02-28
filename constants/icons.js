@@ -11,6 +11,10 @@ import logout from "../assets/icons/logout.png";
 import eyeHide from "../assets/icons/eye-hide.png";
 import eye from "../assets/icons/eye.png";
 import play from "../assets/icons/play.png";
+import bell from "../assets/icons/bell.png";
+import face from "../assets/icons/face.png";
+import schedule from "../assets/icons/schedule-icon.png";
+import log from "../assets/icons/accesslog-icon.png";
 
 export default {
   play,
@@ -26,4 +30,8 @@ export default {
   logout,
   eyeHide,
   eye,
+  bell,
+  face,
+  schedule,
+  log
 };
