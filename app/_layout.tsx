@@ -2,6 +2,14 @@ import React, { useEffect } from "react";
 import { useFonts } from "expo-font";
 import "react-native-url-polyfill/auto";
 import { SplashScreen, Stack } from "expo-router";
+import {
+  Roboto_100Thin,
+  Roboto_300Light,
+  Roboto_400Regular,
+  Roboto_500Medium,
+  Roboto_700Bold,
+  Roboto_900Black
+} from '@expo-google-fonts/roboto';
 
 import GlobalProvider from "../context/GlobalProvider";
 
@@ -10,15 +18,15 @@ SplashScreen.preventAutoHideAsync();
 
 const RootLayout = () => {
   const [fontsLoaded, error] = useFonts({
-    "Poppins-Black": require("../assets/fonts/Poppins-Black.ttf"),
-    "Poppins-Bold": require("../assets/fonts/Poppins-Bold.ttf"),
-    "Poppins-ExtraBold": require("../assets/fonts/Poppins-ExtraBold.ttf"),
-    "Poppins-ExtraLight": require("../assets/fonts/Poppins-ExtraLight.ttf"),
-    "Poppins-Light": require("../assets/fonts/Poppins-Light.ttf"),
-    "Poppins-Medium": require("../assets/fonts/Poppins-Medium.ttf"),
-    "Poppins-Regular": require("../assets/fonts/Poppins-Regular.ttf"),
-    "Poppins-SemiBold": require("../assets/fonts/Poppins-SemiBold.ttf"),
-    "Poppins-Thin": require("../assets/fonts/Poppins-Thin.ttf"),
+    "Poppins-Thin": Roboto_100Thin,
+    "Poppins-ExtraLight": Roboto_300Light,
+    "Poppins-Light": Roboto_300Light,
+    "Poppins-Regular": Roboto_400Regular,
+    "Poppins-Medium": Roboto_500Medium,
+    "Poppins-SemiBold": Roboto_500Medium,
+    "Poppins-Bold": Roboto_700Bold,
+    "Poppins-ExtraBold": Roboto_900Black,
+    "Poppins-Black": Roboto_900Black,
   });
 
   useEffect(() => {
