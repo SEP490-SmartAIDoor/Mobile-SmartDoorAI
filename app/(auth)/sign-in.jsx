@@ -73,7 +73,7 @@ const SignIn = () => {
             </View>
 
             <Text className="text-2xl font-semibold text-white mt-6 font-psemibold">
-              Đăng Nhập Nhân Viên
+              Đăng Nhập
             </Text>
 
             <FormField

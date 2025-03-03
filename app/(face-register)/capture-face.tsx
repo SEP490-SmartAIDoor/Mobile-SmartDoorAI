@@ -20,7 +20,7 @@ import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { Camera, CameraType, FaceDetectionResult } from "expo-camera";
 import * as FaceDetector from "expo-face-detector";
 import { capturesStore } from "../../store/capturesStore";
-import { Audio } from 'expo-av';
+import { Audio } from "expo-av";
 import { Sound } from "node_modules/expo-av/build/Audio";
 
 interface FaceData {
@@ -173,7 +173,8 @@ const Captureface = () => {
   );
 
   async function playCaptureSound() {
-    const { sound } = await Audio.Sound.createAsync( require('../../assets/audio/capture.mp3')
+    const { sound } = await Audio.Sound.createAsync(
+      require("../../assets/audio/capture.mp3")
     );
     setSound(sound);
 
@@ -181,7 +182,8 @@ const Captureface = () => {
   }
 
   async function playSuccessSound() {
-    const { sound } = await Audio.Sound.createAsync( require('../../assets/audio/success.mp3')
+    const { sound } = await Audio.Sound.createAsync(
+      require("../../assets/audio/success.mp3")
     );
     setSound(sound);
 
@@ -439,6 +441,7 @@ const Captureface = () => {
     }
   };
 
+  // Sửa hàm takePicture trong component Captureface
   const takePicture = async () => {
     if (cameraRef.current && !isTakingPicture) {
       setIsTakingPicture(true);
@@ -448,10 +451,18 @@ const Captureface = () => {
           base64: true,
         });
 
+        let photoLabel = captureState;
+
+        if (photoLabel === "start") {
+          photoLabel = "center";
+        }
+
         const labeledPhoto = {
           ...photo,
-          label: captureState,
+          label: photoLabel,
         };
+
+        console.log(`Chụp ảnh với nhãn: ${photoLabel}`);
 
         setCaptures((prevCaptures) => [...prevCaptures, labeledPhoto]);
         playCaptureSound();
@@ -463,7 +474,6 @@ const Captureface = () => {
       }
     }
   };
-
   const handleInstructionAgree = () => {
     setInstructionAgreed(true);
     setShowInstructions(false);
@@ -754,7 +764,7 @@ const Captureface = () => {
                   <Ionicons
                     name="shield-checkmark-outline"
                     size={20}
-                    color="#3B82F6"
+                    color="#e63946"
                   />
                   <Text style={instructionStyles.privacyText}>
                     Dữ liệu khuôn mặt của bạn được mã hóa và chỉ được sử dụng
@@ -793,7 +803,7 @@ const instructionStyles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#333",
+    borderColor: "#333333",
   },
   instructionHeader: {
     flexDirection: "row",
@@ -801,8 +811,8 @@ const instructionStyles = StyleSheet.create({
     alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#333",
-    backgroundColor: "#121212",
+    borderBottomColor: "#333333",
+    backgroundColor: "#0a0a0a",
   },
   instructionTitle: {
     fontSize: 18,
@@ -821,7 +831,7 @@ const instructionStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(59, 130, 246, 0.2)",
+    backgroundColor: "rgba(230, 57, 70, 0.2)",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -834,7 +844,7 @@ const instructionStyles = StyleSheet.create({
   },
   privacyNote: {
     flexDirection: "row",
-    backgroundColor: "rgba(59, 130, 246, 0.1)",
+    backgroundColor: "rgba(230, 57, 70, 0.1)",
     padding: 12,
     borderRadius: 8,
     marginTop: 12,
@@ -848,7 +858,7 @@ const instructionStyles = StyleSheet.create({
     lineHeight: 18,
   },
   agreeButton: {
-    backgroundColor: "#3B82F6",
+    backgroundColor: "#e63946",
     padding: 16,
     alignItems: "center",
   },
@@ -870,13 +880,13 @@ const countdownStyles = StyleSheet.create({
     zIndex: 100,
   },
   countdownBox: {
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: "rgba(10, 10, 10, 0.8)",
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#3B82F6",
+    borderColor: "#e63946",
   },
   countdownText: {
     fontSize: 42,
@@ -894,17 +904,17 @@ const countdownStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: "#0a0a0a",
   },
   permissionContainer: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: "#0a0a0a",
     justifyContent: "center",
     alignItems: "center",
   },
   permissionButton: {
     marginTop: 16,
-    backgroundColor: "#3B82F6",
+    backgroundColor: "#e63946",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
@@ -923,7 +933,7 @@ const styles = StyleSheet.create({
     height: 64,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#333",
+    borderBottomColor: "#333333",
   },
   backButton: {
     padding: 8,
@@ -957,7 +967,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(10, 10, 10, 0.7)",
     paddingVertical: 8,
   },
   stepText: {
@@ -1037,29 +1047,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   arrowLeft: {
-    left: -60,
+    left: 0,
     top: "50%",
     marginTop: -20,
+    marginLeft: -45,
   },
   arrowRight: {
-    right: -60,
+    right: 0,
     top: "50%",
     marginTop: -20,
+    marginRight: -45,
   },
   arrowUp: {
-    top: -60,
+    top: 0,
     left: "50%",
+    marginTop: -45,
     marginLeft: -20,
   },
   arrowDown: {
-    bottom: -60,
+    bottom: 0,
     left: "50%",
+    marginBottom: -45,
     marginLeft: -20,
   },
   progressContainer: {
     flexDirection: "row",
     marginTop: 24,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: "rgba(10, 10, 10, 0.6)",
     borderRadius: 12,
     padding: 6,
   },
@@ -1071,10 +1085,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   progressBarFull: {
-    backgroundColor: "#3B82F6",
+    backgroundColor: "#e63946",
   },
   bottomSection: {
-    backgroundColor: "#121212",
+    backgroundColor: "#0a0a0a",
     height: 60,
   },
   loadingOverlay: {
@@ -1083,7 +1097,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: "rgba(10, 10, 10, 0.8)",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 200,

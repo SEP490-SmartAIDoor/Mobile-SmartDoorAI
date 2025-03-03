@@ -4,13 +4,7 @@ import cards from "../assets/images/cards.png";
 import path from "../assets/images/path.png";
 import logoSmall from "../assets/images/logo-small.png";
 import empty from "../assets/images/empty.png";
-<<<<<<< HEAD
-import calendar from "../assets/images/calendar.png";
-import history from "../assets/images/history.png";
-import face_register from "../assets/images/face_register.png";
 
-export default { profile, thumbnail, cards, path, logo, logoSmall, empty, calendar, history, face_register };
-=======
 import gif from "../assets/images/Corbin Studio.gif";
 import logo from "../assets/images/logo-adsfo.png";
 import log from "../assets/images/accesslog.png";
@@ -44,4 +38,3 @@ export default {
   news5,
   news6,
 };
->>>>>>> 35b7e29d6f8d2ac49bda83e98bbb8173f58388d4

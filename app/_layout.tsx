@@ -3,8 +3,6 @@ import { useEffect } from "react";
 import { useFonts } from "expo-font";
 import "react-native-url-polyfill/auto";
 import { SplashScreen, Stack } from "expo-router";
-<<<<<<< HEAD
-=======
 import {
   Roboto_100Thin,
   Roboto_300Light,
@@ -14,10 +12,8 @@ import {
   Roboto_900Black
 } from '@expo-google-fonts/roboto';
 
->>>>>>> 35b7e29d6f8d2ac49bda83e98bbb8173f58388d4
 import GlobalProvider from "../context/GlobalProvider";
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 const RootLayout = () => {
