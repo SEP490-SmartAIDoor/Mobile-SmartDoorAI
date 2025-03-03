@@ -20,6 +20,8 @@ import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { Camera, CameraType, FaceDetectionResult } from "expo-camera";
 import * as FaceDetector from "expo-face-detector";
 import { capturesStore } from "../../store/capturesStore";
+import { Audio } from 'expo-av';
+import { Sound } from "node_modules/expo-av/build/Audio";
 
 interface FaceData {
   bounds: {
@@ -72,6 +74,8 @@ const Captureface = () => {
   const [isCountingDown, setIsCountingDown] = useState(false);
   const [stateStabilized, setStateStabilized] = useState(false);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [sound, setSound] = useState<Sound>();
 
   // Animation for arrows
   const arrowOpacity = useRef(new Animated.Value(1)).current;
@@ -168,6 +172,30 @@ const Captureface = () => {
     </View>
   );
 
+  async function playCaptureSound() {
+    const { sound } = await Audio.Sound.createAsync( require('../../assets/audio/capture.mp3')
+    );
+    setSound(sound);
+
+    await sound.playAsync();
+  }
+
+  async function playSuccessSound() {
+    const { sound } = await Audio.Sound.createAsync( require('../../assets/audio/success.mp3')
+    );
+    setSound(sound);
+
+    await sound.playAsync();
+  }
+
+  useEffect(() => {
+    return sound
+      ? () => {
+          sound.unloadAsync();
+        }
+      : undefined;
+  }, [sound]);
+
   const getStatusText = () => {
     if (isCountingDown) {
       return "Giữ nguyên - đang chụp ảnh";
@@ -198,13 +226,13 @@ const Captureface = () => {
       case "center":
         return "Bước 1/5: Hướng mặt thẳng vào camera";
       case "left":
-        return "Bước 2/5: Nghiêng mặt sang trái";
+        return "Bước 2/5: Xoay mặt sang trái";
       case "right":
-        return "Bước 3/5: Nghiêng mặt sang phải";
+        return "Bước 3/5: Xoay mặt sang phải";
       case "up":
-        return "Bước 4/5: Ngước mặt lên trên";
+        return "Bước 4/5: Ngước mặt lên trên và xoay trái";
       case "down":
-        return "Bước 5/5: Cúi mặt xuống dưới";
+        return "Bước 5/5: Cúi mặt xuống dưới và xoay trái";
       default:
         return "";
     }
@@ -352,6 +380,7 @@ const Captureface = () => {
     } else if (captureState === "down" && stateStabilized) {
       newCaptureState = "complete";
       setStateStabilized(false);
+      playSuccessSound();
 
       // Wait to show completion state then navigate
       setTimeout(() => {
@@ -425,6 +454,7 @@ const Captureface = () => {
         };
 
         setCaptures((prevCaptures) => [...prevCaptures, labeledPhoto]);
+        playCaptureSound();
         await new Promise((resolve) => setTimeout(resolve, 500));
       } catch (error) {
         console.error("Error taking photo:", error);

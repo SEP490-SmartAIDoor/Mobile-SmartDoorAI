@@ -166,7 +166,7 @@ const PreviewFace = () => {
 
   const confirmRetake = () => {
     clearCaptures();
-    router.replace("/(face-register)/captureface");
+    router.replace("/(face-register)/capture-face");
     setRetakeDialogVisible(false);
   };
 
