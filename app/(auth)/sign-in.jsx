@@ -40,6 +40,10 @@ const SignIn = () => {
       setUser({
         email: result.email,
         name: result.employeeName,
+        id: result.employeeID,
+        role: result.role,
+        code: result.code,
+        accessToken: result.token,
       });
       setIsLogged(true);
 

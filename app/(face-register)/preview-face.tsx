@@ -21,7 +21,7 @@ import { capturesStore } from "../../store/capturesStore";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BASE_URL } from "../../environment/environment.Development.js";
 import { useGlobalContext } from "../../context/GlobalProvider";
-import { AUTH_KEYS, isTokenExpired, refreshToken } from "lib/auth";
+import { uploadEmployeeFaces } from "../../lib/employee-face-api";
 
 interface User {
   id?: string;
@@ -145,28 +145,26 @@ const PreviewFace = () => {
   const { captures, clearCaptures } = capturesStore();
   // TypeScript cast user từ context
   const { user } = useGlobalContext() as { user: User | null };
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [retakeDialogVisible, setRetakeDialogVisible] = useState(false);
   const [successDialogVisible, setSuccessDialogVisible] = useState(false);
   const [errorDialogVisible, setErrorDialogVisible] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.");
+  const [errorMessage, setErrorMessage] = useState(
+    "Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau."
+  );
 
-  // Proper type for selectedImageIndex state
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(
     null
   );
 
-  // Animation values for image card entrance
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const slideAnim = React.useRef(new Animated.Value(50)).current;
 
-  // Check if there are no images, redirect to capture page
   useEffect(() => {
-    if (captures.length === 0) {
+    if (captures.length === 0 && !successDialogVisible) {
       router.replace("/(face-register)/capture-face");
     } else {
-      // Animate the entrance of the components
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -180,62 +178,16 @@ const PreviewFace = () => {
         }),
       ]).start();
     }
-  }, [captures, router]);
+  }, [captures, router, successDialogVisible]);
 
-  // Hàm upload ảnh trực tiếp đến API sử dụng user từ context
   const uploadFaceImagesToAPI = async () => {
     try {
       if (!user || !user.id) {
         throw new Error("Không thể xác định thông tin người dùng");
       }
+      const response = await uploadEmployeeFaces(user.id, captures);
 
-      const tokenExpired = await isTokenExpired();
-      if (tokenExpired) {
-        await refreshToken();
-      }
-
-      const token = await AsyncStorage.getItem(AUTH_KEYS.ACCESS_TOKEN);
-      if (!token) {
-        throw new Error("Không tìm thấy token xác thực");
-      }
-
-      const formData = new FormData();
-      
-      captures.forEach((photo, index) => {
-        const uriParts = photo.uri.split('.');
-        const fileType = uriParts[uriParts.length - 1];
-        
-        formData.append('FaceImages', {
-          uri: photo.uri,
-          name: `face_${photo.label || index}.${fileType}`,
-          type: `image/${fileType}`,
-        } as any);
-      });
-
-      // Log thông tin upload
-      console.log(`Đang tải lên ${captures.length} ảnh khuôn mặt cho người dùng ID: ${user.id}`);
-      
-      // Gọi API upload
-      const url = `${BASE_URL}/api/employee-faces/${user.id}/upload`;
-      console.log("URL API:", url);
-      
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'multipart/form-data',
-          Authorization: `Bearer ${token}`
-        },
-        body: formData
-      });
-
-      const responseData = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(responseData.message || "Tải lên ảnh khuôn mặt thất bại");
-      }
-      
-      return responseData;
+      return response;
     } catch (error) {
       console.error("Lỗi khi tải lên ảnh:", error);
       throw error;
@@ -262,75 +214,73 @@ const PreviewFace = () => {
         setIsSubmitting(false);
         return;
       }
-  
+
       // Kiểm tra số lượng ảnh
       if (captures.length < 5) {
-        setErrorMessage("Chưa đủ ảnh cho các góc nhìn khác nhau. Vui lòng chụp lại.");
+        setErrorMessage(
+          "Chưa đủ ảnh cho các góc nhìn khác nhau. Vui lòng chụp lại."
+        );
         setErrorDialogVisible(true);
         setIsSubmitting(false);
         return;
       }
-  
-      // Kiểm tra có đủ các góc chụp không, đồng thời xử lý nhãn "start" như "center"
+
       const requiredPoses = ["center", "left", "right", "up", "down"];
       const missingPoses = requiredPoses.filter(
-        pose => !captures.some(capture => {
-          const captureLabel = String(capture.label).toLowerCase();
-          // Xử lý trường hợp đặc biệt: "start" là "center"
-          if (pose === "center" && captureLabel === "start") {
-            return true;
-          }
-          return captureLabel === pose;
-        })
+        (pose) =>
+          !captures.some((capture) => {
+            const captureLabel = String(capture.label).toLowerCase();
+            if (pose === "center" && captureLabel === "start") {
+              return true;
+            }
+            return captureLabel === pose;
+          })
       );
-      
+
       if (missingPoses.length > 0) {
-        setErrorMessage(`Thiếu các góc chụp: ${missingPoses.join(", ")}. Vui lòng chụp lại.`);
+        setErrorMessage(
+          `Thiếu các góc chụp: ${missingPoses.join(", ")}. Vui lòng chụp lại.`
+        );
         setErrorDialogVisible(true);
         setIsSubmitting(false);
         return;
       }
-  
-      // Upload ảnh
+
       const response = await uploadFaceImagesToAPI();
-      
-      // Nếu thành công
-      if (response.isSucceed || response.success) {
-        // Xóa ảnh đã chụp
-        clearCaptures();
-        
-        // Hiển thị thông báo thành công
+
+      const isSuccess =
+        response.success === true
+
+      if (isSuccess) {
         setSuccessDialogVisible(true);
       } else {
-        // Hiển thị lỗi
         setErrorMessage(response.message || "Có lỗi xảy ra khi gửi yêu cầu.");
         setErrorDialogVisible(true);
       }
     } catch (error) {
       setErrorMessage(
-        error instanceof Error 
-          ? error.message 
+        error instanceof Error
+          ? error.message
           : "Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau."
       );
       setErrorDialogVisible(true);
-      console.error("Error submitting registration:", error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleSuccessConfirm = () => {
+  const handleSuccessConfirm = async () => {
     setSuccessDialogVisible(false);
-    router.push("/"); // Navigate to home screen
+    router.replace("/home");
   };
 
   type PhotoLabel = "center" | "left" | "right" | "up" | "down" | string;
 
   const getLabelName = (label: PhotoLabel | undefined): string => {
     if (!label) return "Ảnh không xác định";
-  
+
     const labelStr = String(label).toLowerCase();
-  
+
     switch (labelStr) {
       case "center":
         return "Nhìn thẳng";
@@ -349,7 +299,10 @@ const PreviewFace = () => {
         console.log(`Nhãn không xác định: ${labelStr}`);
         return `Ảnh ${
           captures.findIndex(
-            (c) => c.uri === captures.find((p) => String(p.label).toLowerCase() === labelStr)?.uri
+            (c) =>
+              c.uri ===
+              captures.find((p) => String(p.label).toLowerCase() === labelStr)
+                ?.uri
           ) + 1
         }`;
     }

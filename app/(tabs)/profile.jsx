@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -111,7 +111,7 @@ const Profile = () => {
         <InfoItem
           icon={icons.profile}
           title="Mã nhân viên"
-          value={user.employeeId || "NV001"}
+          value={user.code || "NV001"}
         />
 
         <InfoItem

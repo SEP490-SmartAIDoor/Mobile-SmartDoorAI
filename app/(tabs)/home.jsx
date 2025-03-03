@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -16,6 +16,7 @@ import {
 import { images, icons } from "../../constants";
 import { CustomButton } from "../../components";
 import { useGlobalContext } from "../../context/GlobalProvider";
+import { getEmployeeFaces } from "../../lib/employee-face-api";
 
 const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
   return (
