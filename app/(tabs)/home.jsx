@@ -271,7 +271,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.log}
                   title="Nhật ký truy cập"
-                  onPress={() => console.log("Access Log pressed")}
+                  onPress={() => router.push("/access-log")}
                   iconSize="w-7 h-7"
                 />
               </View>
