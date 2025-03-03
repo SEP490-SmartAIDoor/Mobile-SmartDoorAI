@@ -165,7 +165,7 @@ const Notifications = () => {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 20 }}
         showsVerticalScrollIndicator={false}
       >
         {displayedNotifications.length > 0 ? (
@@ -207,16 +207,6 @@ const Notifications = () => {
           </View>
         )}
       </ScrollView>
-
-      {/* Footer với phiên bản */}
-      <View className="px-5 py-4 bg-[#121212] border-t border-[#333333] items-center">
-        <Text className="text-gray-500 font-pregular text-xs">
-          © 2025 Hệ thống nhận diện khuôn mặt
-        </Text>
-        <Text className="text-gray-500 font-pregular text-xs mt-1">
-          Phiên bản 1.0.5
-        </Text>
-      </View>
     </SafeAreaView>
   );
 };

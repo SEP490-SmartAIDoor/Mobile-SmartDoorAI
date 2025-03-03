@@ -49,35 +49,38 @@ const GlobalProvider = ({ children }) => {
   const handleLogout = () => {
     // Add confirmation dialog
     Alert.alert(
-      "Logout Confirmation",
-      "Are you sure you want to log out?",
+      "Xác nhận đăng xuất",
+      "Bạn có chắc chắn muốn đăng xuất không?",
       [
         {
-          text: "Cancel",
-          style: "cancel"
+          text: "Hủy",
+          style: "cancel",
         },
         {
-          text: "Logout",
+          text: "Đăng xuất",
           style: "destructive",
           onPress: async () => {
             setLoading(true);
             try {
-              console.log("Logging out user...");
+              console.log("Đang đăng xuất người dùng...");
               await logoutUser();
-              console.log("Logout successful");
-              
+              console.log("Đăng xuất thành công");
+
               // Reset state
               setUser(null);
               setIsLogged(false);
               router.replace("/");
             } catch (error) {
-              console.error("Error during logout:", error);
-              Alert.alert("Logout Error", "Failed to log out. Please try again.");
+              console.error("Lỗi trong quá trình đăng xuất:", error);
+              Alert.alert(
+                "Lỗi đăng xuất",
+                "Không thể đăng xuất. Vui lòng thử lại."
+              );
             } finally {
               setLoading(false);
             }
-          }
-        }
+          },
+        },
       ],
       { cancelable: true }
     );

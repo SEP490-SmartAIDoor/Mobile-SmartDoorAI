@@ -9,6 +9,7 @@ const FormField = ({
   placeholder,
   handleChangeText,
   otherStyles,
+  containerStyle,
   ...props
 }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -17,14 +18,18 @@ const FormField = ({
     <View className={`space-y-2 ${otherStyles}`}>
       <Text className="text-base text-gray-100 font-pmedium">{title}</Text>
 
-      <View className="w-full h-16 px-4 bg-black-100 rounded-2xl border-2 border-black-200 focus:border-secondary flex flex-row items-center">
+      <View
+        className={`w-full h-16 px-4 bg-black rounded-2xl border-2 border-black focus:border-secondary flex flex-row items-center ${containerStyle}`}
+      >
         <TextInput
           className="flex-1 text-white font-psemibold text-base"
           value={value}
           placeholder={placeholder || `Nhập ${title.toLowerCase()}...`}
           placeholderTextColor="#7B7B8B"
           onChangeText={handleChangeText}
-          secureTextEntry={(title === "Password" || title === "Mật Khẩu") && !showPassword}
+          secureTextEntry={
+            (title === "Password" || title === "Mật Khẩu") && !showPassword
+          }
           {...props}
         />
 

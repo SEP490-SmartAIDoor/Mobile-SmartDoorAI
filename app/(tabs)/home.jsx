@@ -17,7 +17,7 @@ import { images, icons } from "../../constants";
 import { CustomButton } from "../../components";
 import { useGlobalContext } from "../../context/GlobalProvider";
 
-const FeatureCard = ({ icon, title, onPress }) => {
+const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
   return (
     <TouchableOpacity
       className="bg-[#1a1a1a] p-3 rounded-xl border border-[#333333]"
@@ -26,10 +26,17 @@ const FeatureCard = ({ icon, title, onPress }) => {
       activeOpacity={0.7}
     >
       <View className="items-center justify-center flex-1">
-        <View className="w-12 h-12 justify-center items-center mb-2">
-          <Image source={icon} style={{width: '100%', height: '100%'}} resizeMode="contain" />
+        <View className={`justify-center items-center mb-2 ${iconSize}`}>
+          <Image
+            source={icon}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode="contain"
+          />
         </View>
-        <Text className="text-white font-pbold text-sm text-center" numberOfLines={2}>
+        <Text
+          className="text-white font-pbold text-sm text-center"
+          numberOfLines={2}
+        >
           {title}
         </Text>
       </View>
@@ -66,48 +73,89 @@ const Home = () => {
   const [notificationCount, setNotificationCount] = useState(10);
   const [expandedNews, setExpandedNews] = useState(false);
 
+  const formatWelcomeMessage = () => {
+    if (!user || !user.name) return null;
+
+    const nameParts = user.name.split(" ");
+    const firstName = nameParts.pop();
+    const lastName = nameParts.join(" ");
+
+    if (user.name.length < 20) {
+      return (
+        <View>
+          <Text className="text-white font-pbold text-xl">
+            Chào mừng bạn đã trở lại,{" "}
+            <Text className="text-[#e63946] font-pbold text-xl">
+              {user.name}
+            </Text>
+          </Text>
+        </View>
+      );
+    }
+    // Otherwise split into two lines
+    else {
+      return (
+        <View>
+          <Text className="text-white font-pbold text-xl w-full">
+            Chào mừng bạn đã trở lại,
+          </Text>
+          <Text className="text-[#e63946] font-pbold text-xl mt-1">
+            {user.name}
+          </Text>
+        </View>
+      );
+    }
+  };
+
   // Dummy news data
   const allNews = [
     {
       id: 1,
       title: "AI nhận diện khuôn mặt đạt độ chính xác 99.9%",
       date: "28/02/2025",
-      summary: "Công nghệ AI mới nhất giúp nhận diện khuôn mặt chính xác hơn trong mọi điều kiện ánh sáng và góc độ.",
-      image: images.thumbnail
+      summary:
+        "Công nghệ AI mới nhất giúp nhận diện khuôn mặt chính xác hơn trong mọi điều kiện ánh sáng và góc độ.",
+      image: images.news1,
     },
     {
       id: 2,
       title: "Bảo mật thông tin cá nhân trong hệ thống nhận diện",
       date: "25/02/2025",
-      summary: "Các biện pháp mới nhất để bảo vệ dữ liệu sinh trắc học và thông tin nhận dạng cá nhân trong thời đại số."
+      summary:
+        "Các biện pháp mới nhất để bảo vệ dữ liệu sinh trắc học và thông tin nhận dạng cá nhân trong thời đại số.",
     },
     {
       id: 3,
       title: "Tích hợp hệ thống nhận diện với IoT",
       date: "22/02/2025",
-      summary: "Kết nối thiết bị thông minh với hệ thống nhận diện khuôn mặt mang lại trải nghiệm liền mạch cho doanh nghiệp.",
-      image: images.profile
+      summary:
+        "Kết nối thiết bị thông minh với hệ thống nhận diện khuôn mặt mang lại trải nghiệm liền mạch cho doanh nghiệp.",
+      image: images.news3,
     },
     {
       id: 4,
-      title: "Khắc phục lỗi hệ thống nhận diện khuôn mặt trong điều kiện ánh sáng yếu",
+      title:
+        "Khắc phục lỗi hệ thống nhận diện khuôn mặt trong điều kiện ánh sáng yếu",
       date: "20/02/2025",
-      summary: "Phiên bản cập nhật mới đã khắc phục các vấn đề thường gặp khi sử dụng trong môi trường thiếu sáng.",
-      image: images.thumbnail
+      summary:
+        "Phiên bản cập nhật mới đã khắc phục các vấn đề thường gặp khi sử dụng trong môi trường thiếu sáng.",
+      image: images.news4,
     },
     {
       id: 5,
       title: "Đào tạo nhân viên sử dụng hệ thống AI mới",
       date: "18/02/2025",
-      summary: "Lịch đào tạo nhân viên sử dụng hệ thống nhận diện khuôn mặt đã được cập nhật."
+      summary:
+        "Lịch đào tạo nhân viên sử dụng hệ thống nhận diện khuôn mặt đã được cập nhật.",
     },
     {
       id: 6,
       title: "Cập nhật chính sách bảo mật dữ liệu sinh trắc học",
       date: "15/02/2025",
-      summary: "Các quy định mới về việc lưu trữ và xử lý dữ liệu khuôn mặt của nhân viên.",
-      image: images.profile
-    }
+      summary:
+        "Các quy định mới về việc lưu trữ và xử lý dữ liệu khuôn mặt của nhân viên.",
+      image: images.news6,
+    },
   ];
 
   const displayedNews = expandedNews ? allNews : allNews.slice(0, 3);
@@ -133,34 +181,35 @@ const Home = () => {
         <View className="flex-row items-center">
           <TouchableOpacity
             className="mr-5 relative"
-            onPress={() => router.push('/notification')}
+            onPress={() => router.push("/notification")}
           >
-            <Image source={icons.bell} style={{ width: 28, height: 28 }} resizeMode="contain" />
+            <Image
+              source={icons.bell}
+              style={{ width: 28, height: 28 }}
+              resizeMode="contain"
+            />
             {notificationCount > 0 && (
               <View className="absolute -top-1 -right-1 bg-[#e63946] rounded-full w-5 h-5 items-center justify-center">
-                <Text className="text-white text-xs font-pbold">{notificationCount}</Text>
+                <Text className="text-white text-xs font-pbold">
+                  {notificationCount}
+                </Text>
               </View>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity onPress={toggleMenu}>
-            <Image source={images.menu} style={{ width: 28, height: 28 }} resizeMode="contain" />
+            <Image
+              source={images.menu}
+              style={{ width: 28, height: 28 }}
+              resizeMode="contain"
+            />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Welcome Section */}
       <View className="px-5 py-4 bg-[#1a1a1a] border-b border-[#333333]">
-        {isLogged && user && (
-          <View>
-            <Text className="text-white font-pbold text-2xl w-full">
-              Chào mừng bạn đã trở lại,
-            </Text>
-            <Text className="text-[#e63946] font-pbold text-2xl mt-1">
-              {user.name}
-            </Text>
-          </View>
-        )}
+        {isLogged && user && formatWelcomeMessage()}
       </View>
 
       {/* Menu Dropdown */}
@@ -180,24 +229,15 @@ const Home = () => {
               className="py-3 px-2 flex-row items-center"
               onPress={() => {
                 setMenuVisible(false);
-                router.push('/profile');
+                router.push("/profile");
               }}
             >
-              <Image source={icons.profile} className="w-5 h-5 mr-3" resizeMode="contain" />
+              <Image
+                source={icons.profile}
+                className="w-5 h-5 mr-3"
+                resizeMode="contain"
+              />
               <Text className="text-white font-pmedium">Hồ sơ</Text>
-            </TouchableOpacity>
-
-            <View className="border-t border-[#333333] my-1" />
-
-            <TouchableOpacity
-              className="py-3 px-2 flex-row items-center"
-              onPress={() => {
-                setMenuVisible(false);
-                // Add settings navigation here
-              }}
-            >
-              <Image source={icons.menu} className="w-5 h-5 mr-3" resizeMode="contain" />
-              <Text className="text-white font-pmedium">Cài đặt</Text>
             </TouchableOpacity>
 
             <View className="border-t border-[#333333] my-1" />
@@ -209,7 +249,11 @@ const Home = () => {
                 logout();
               }}
             >
-              <Image source={icons.logout} className="w-5 h-5 mr-3" resizeMode="contain" />
+              <Image
+                source={icons.logout}
+                className="w-5 h-5 mr-3"
+                resizeMode="contain"
+              />
               <Text className="text-white font-pmedium">Đăng xuất</Text>
             </TouchableOpacity>
           </View>
@@ -219,9 +263,7 @@ const Home = () => {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Tiện ích Section */}
         <View className="px-5 mt-6">
-          <Text className="text-white text-xl font-pbold mb-5">
-            Tiện ích
-          </Text>
+          <Text className="text-white text-xl font-pbold mb-5">Tiện ích</Text>
 
           <View className="bg-[#151515] rounded-xl p-5 border border-[#333333] mb-8">
             <View className="flex-row justify-between">
@@ -230,6 +272,7 @@ const Home = () => {
                   icon={images.log}
                   title="Nhật ký truy cập"
                   onPress={() => console.log("Access Log pressed")}
+                  iconSize="w-7 h-7"
                 />
               </View>
               <View className="w-[31%]">
@@ -237,6 +280,7 @@ const Home = () => {
                   icon={images.schedule}
                   title="Lịch làm việc"
                   onPress={() => console.log("Schedule pressed")}
+                  iconSize="w-7 h-7"
                 />
               </View>
               <View className="w-[31%]">
@@ -244,6 +288,7 @@ const Home = () => {
                   icon={images.face}
                   title="Đăng ký khuôn mặt"
                   onPress={() => console.log("Face Registration pressed")}
+                  iconSize="w-7 h-7"
                 />
               </View>
             </View>

@@ -49,7 +49,7 @@ const Welcome = () => {
             <CustomButton
               title="Tiếp Tục Với Email"
               handlePress={() => router.push("/sign-in")}
-              containerStyles="w-full mt-12"
+              containerStyles="w-full mt-12 bg-[#e63946]"
             />
           </View>
         </ScrollView>

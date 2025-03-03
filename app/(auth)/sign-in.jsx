@@ -9,21 +9,21 @@ import {
   Alert,
   Image,
   ImageBackground,
-  StatusBar // Thêm import StatusBar từ react-native
+  StatusBar,
 } from "react-native";
 
 import { images } from "../../constants";
 import { CustomButton, FormField } from "../../components";
-// Import from auth.js instead of appwrite.js
 import { employeeLogin, getCurrentUser } from "../../lib/auth";
 import { useGlobalContext } from "../../context/GlobalProvider";
+import { translateError } from "../../lib/errorTranslation";
 
 const SignIn = () => {
   const { setUser, setIsLogged } = useGlobalContext();
   const [isSubmitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     email: "",
-    code: "", // Changed from password to code for employee login
+    code: "",
   });
 
   const submit = async () => {
@@ -35,31 +35,27 @@ const SignIn = () => {
     setSubmitting(true);
 
     try {
-      // Use employeeLogin instead of signIn
       const result = await employeeLogin(form.email, form.code);
 
-      // Set user data directly from the login response
       setUser({
         email: result.email,
         name: result.employeeName,
       });
       setIsLogged(true);
 
-      Alert.alert("Thành công", "Đăng nhập thành công");
       router.replace("/home");
     } catch (error) {
-      Alert.alert("Lỗi", error.message || "Đăng nhập thất bại");
+      const errorMessage = translateError(
+        error.message || "Đăng nhập thất bại"
+      );
+      Alert.alert("Lỗi", errorMessage);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <ImageBackground
-      source={images.gif}
-      style={{ flex: 1 }}
-      resizeMode="cover"
-    >
+    <ImageBackground source={images.gif} style={{ flex: 1 }} resizeMode="cover">
       <SafeAreaView className="h-full">
         <ScrollView>
           <View
@@ -95,14 +91,14 @@ const SignIn = () => {
               handleChangeText={(e) => setForm({ ...form, code: e })}
               otherStyles="mt-7"
               keyboardType="default"
-              secureTextEntry={false} // No password hiding for code
+              secureTextEntry={false}
               placeholder="Nhập mã đăng nhập của bạn..."
             />
 
             <CustomButton
               title="Đăng Nhập"
               handlePress={submit}
-              containerStyles="mt-7"
+              containerStyles="mt-7 bg-[#e63946]"
               isLoading={isSubmitting}
             />
 
@@ -113,8 +109,11 @@ const SignIn = () => {
             </View>
           </View>
         </ScrollView>
-        {/* Sử dụng StatusBar nhưng không gọi .setBarStyle vì đó không phải là phương thức của component */}
-        <StatusBar backgroundColor="transparent" translucent={true} barStyle="light-content" />
+        <StatusBar
+          backgroundColor="transparent"
+          translucent={true}
+          barStyle="light-content"
+        />
       </SafeAreaView>
     </ImageBackground>
   );

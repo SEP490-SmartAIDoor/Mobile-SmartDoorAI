@@ -33,5 +33,5 @@ export default {
   bell,
   face,
   schedule,
-  log
+  log,
 };

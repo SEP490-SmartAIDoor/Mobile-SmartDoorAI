@@ -34,7 +34,6 @@ const TabIcon = ({ icon, color, name, focused, badge = 0 }) => {
 
 const TabLayout = () => {
   const { loading, isLogged } = useGlobalContext();
-  // Số thông báo để hiển thị badge
   const notificationCount = 10;
 
   if (!loading && !isLogged) return <Redirect href="/sign-in" />;
@@ -43,11 +42,11 @@ const TabLayout = () => {
     <>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: "#e63946", // Màu đỏ cho tab active
+          tabBarActiveTintColor: "#e63946",
           tabBarInactiveTintColor: "#CDCDE0",
           tabBarShowLabel: false,
           tabBarStyle: {
-            backgroundColor: "#121212", // Màu nền đen
+            backgroundColor: "#121212",
             borderTopWidth: 1,
             borderTopColor: "#333333",
             height: 60,
