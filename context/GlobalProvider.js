@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 import { getCurrentUser, checkAuthStatus, logoutUser } from "../lib/auth";
+import signalRService from "../app/services/signalRService";
 
 const GlobalContext = createContext({
   user: null,
@@ -10,6 +11,8 @@ const GlobalContext = createContext({
   setIsLogged: () => {},
   loading: false,
   logout: () => {},
+  signalRConnected: false,
+  accessLogs: [],
 });
 
 export const useGlobalContext = () => useContext(GlobalContext);
@@ -18,10 +21,58 @@ const GlobalProvider = ({ children }) => {
   const [isLogged, setIsLogged] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [signalRConnected, setSignalRConnected] = useState(false);
+  const [accessLogs, setAccessLogs] = useState([]);
 
   useEffect(() => {
     checkAuth();
   }, []);
+
+  // Initialize SignalR connection when user is logged in
+  useEffect(() => {
+    let isMounted = true;
+
+    const initializeSignalR = async () => {
+      if (isLogged && !signalRConnected) {
+        try {
+          const connected = await signalRService.startConnection();
+          if (isMounted) {
+            setSignalRConnected(connected);
+            console.log("SignalR connection status:", connected);
+          }
+        } catch (error) {
+          console.error("Error initializing SignalR:", error);
+        }
+      }
+    };
+
+    initializeSignalR();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isLogged, signalRConnected]);
+
+  // Set up SignalR event listeners
+  useEffect(() => {
+    if (signalRConnected) {
+      const handleAccessLog = (newLog) => {
+        console.log("New access log received:", newLog);
+        console.log("user:", user);
+        console.log("newLog:", newLog);
+        // So sánh employeeID từ server và user.employeeId
+        if (user && newLog.employeeID === user.employeeId) {
+          setAccessLogs((prevLogs) => [newLog, ...prevLogs]);
+        }
+      };
+
+      signalRService.addListener("ReceiveAccessLog", handleAccessLog);
+
+      return () => {
+        signalRService.removeListener("ReceiveAccessLog", handleAccessLog);
+      };
+    }
+  }, [signalRConnected, user]);
 
   const checkAuth = async () => {
     setLoading(true);
@@ -63,12 +114,20 @@ const GlobalProvider = ({ children }) => {
             setLoading(true);
             try {
               console.log("Đang đăng xuất người dùng...");
+
+              // Disconnect SignalR before logout
+              if (signalRConnected) {
+                await signalRService.stopConnection();
+                setSignalRConnected(false);
+              }
+
               await logoutUser();
               console.log("Đăng xuất thành công");
 
               // Reset state
               setUser(null);
               setIsLogged(false);
+              setAccessLogs([]);
               router.replace("/");
             } catch (error) {
               console.error("Lỗi trong quá trình đăng xuất:", error);
@@ -94,7 +153,10 @@ const GlobalProvider = ({ children }) => {
         user,
         setUser,
         loading,
+        setLoading,
         logout: handleLogout,
+        signalRConnected,
+        accessLogs,
       }}
     >
       {children}

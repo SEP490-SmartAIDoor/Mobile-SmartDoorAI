@@ -5,12 +5,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8228a9e9-e871-43c6-bd7f-4dc006d06f4e" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/app/(tabs)/access-log.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/access-log/[id].jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/components/access-log/AccessLogScreen.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/constants/access-log.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(tabs)/home.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(tabs)/home.jsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/services/signalRService.js" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/access-log/AccessLogFilter.jsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/api/accessLogApi.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/other.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/access-log/[id].jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/access-log/[id].jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/access-log/AccessLogScreen.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/access-log/AccessLogScreen.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/context/GlobalProvider.js" beforeDir="false" afterPath="$PROJECT_DIR$/context/GlobalProvider.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/auth.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
