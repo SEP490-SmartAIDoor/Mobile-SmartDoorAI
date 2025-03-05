@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -16,6 +16,7 @@ import {
 import { images, icons } from "../../constants";
 import { CustomButton } from "../../components";
 import { useGlobalContext } from "../../context/GlobalProvider";
+import { getEmployeeFaces } from "../../lib/employee-face-api";
 
 const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
   return (
@@ -29,12 +30,12 @@ const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
         <View className={`justify-center items-center mb-2 ${iconSize}`}>
           <Image
             source={icon}
-            style={{ width: "100%", height: "100%" }}
+            style={{ width: "80%", height: "80%" }}
             resizeMode="contain"
           />
         </View>
         <Text
-          className="text-white font-pbold text-sm text-center"
+          className="text-white font-pbold text-xs text-center"
           numberOfLines={2}
         >
           {title}
@@ -83,10 +84,10 @@ const Home = () => {
     if (user.name.length < 20) {
       return (
         <View>
-          <Text className="text-white font-pbold text-xl">
+          <Text className="text-white font-pbold text-md">
             Chào mừng bạn đã trở lại,{" "}
-            <Text className="text-[#e63946] font-pbold text-xl">
-              {user.name}
+            <Text className="text-[#e63946] font-pbold text-lg">
+              {`\n${user.name}`}
             </Text>
           </Text>
         </View>
@@ -173,7 +174,7 @@ const Home = () => {
         <View className="flex-row px-2 items-center">
           <Image
             source={images.logo}
-            style={{ width: 98, height: 100 }}
+            style={{ width: 48, height: 50 }}
             resizeMode="contain"
           />
         </View>
@@ -287,7 +288,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.face}
                   title="Đăng ký khuôn mặt"
-                  onPress={() => console.log("Face Registration pressed")}
+                  onPress={() => router.navigate("/(face-register)/register-face")}
                   iconSize="w-7 h-7"
                 />
               </View>
