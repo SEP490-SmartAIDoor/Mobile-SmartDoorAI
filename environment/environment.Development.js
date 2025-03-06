@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 
 export const BASE_URL = __DEV__ && Platform.OS === 'android'
-  ? "https://2236-42-115-136-19.ngrok-free.app"  // Cho emulator Android
-  : "https://2236-42-115-136-19.ngrok-free.app"; // Cho thiết bị thật
+  ? "http://10.0.2.2:5227"  // Cho emulator Android
+  : "http://192.168.1.5:5227"; // Cho thiết bị thật
 
 export const APP_ENV = {
   development: process.env.NODE_ENV === 'development',

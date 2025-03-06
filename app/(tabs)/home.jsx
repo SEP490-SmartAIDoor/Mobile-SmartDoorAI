@@ -272,7 +272,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.log}
                   title="Nhật ký truy cập"
-                  onPress={() => console.log("Access Log pressed")}
+                  onPress={() => router.push("/(access-log)/access-log")}
                   iconSize="w-7 h-7"
                 />
               </View>
@@ -288,7 +288,9 @@ const Home = () => {
                 <FeatureCard
                   icon={images.face}
                   title="Đăng ký khuôn mặt"
-                  onPress={() => router.navigate("/(face-register)/register-face")}
+                  onPress={() =>
+                    router.navigate("/(face-register)/register-face")
+                  }
                   iconSize="w-7 h-7"
                 />
               </View>
