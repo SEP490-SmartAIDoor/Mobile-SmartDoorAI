@@ -263,30 +263,22 @@ const AccessLogScreen = () => {
     if (signalRConnected) {
       const handleNewAccessLog = (newLog) => {
         console.log("New access log received:", newLog);
-        setAllLogs((prevLogs) => [newLog, ...prevLogs]);
-      };
 
-      signalRService.addListener("ReceiveAccessLog", handleNewAccessLog);
-
-      return () => {
-        signalRService.removeListener("ReceiveAccessLog", handleNewAccessLog);
-      };
-    }
-  }, [signalRConnected]);
-
-  useEffect(() => {
-    if (signalRConnected && user) {
-      const handleNewAccessLog = (newLog) => {
-        if (user.employeeId && newLog.employeeId === user.employeeId) {
-          setAllLogs((prevLogs) => {
-            if (!prevLogs) return prevLogs;
-            return [newLog, ...prevLogs];
-          });
+        // Nếu cần lọc theo user.employeeId
+        if (user?.employeeId && newLog.employeeId !== user.employeeId) {
+          return; // Bỏ qua log của người khác
         }
+
+        // Kiểm tra tránh thêm trùng ID
+        setAllLogs((prevLogs) => {
+          if (prevLogs.some((item) => item.id === newLog.id)) {
+            return prevLogs; // đã có log này => không thêm
+          }
+          return [newLog, ...prevLogs];
+        });
       };
 
       signalRService.addListener("ReceiveAccessLog", handleNewAccessLog);
-
       return () => {
         signalRService.removeListener("ReceiveAccessLog", handleNewAccessLog);
       };

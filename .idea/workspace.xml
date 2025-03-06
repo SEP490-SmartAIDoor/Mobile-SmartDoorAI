@@ -5,17 +5,40 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8228a9e9-e871-43c6-bd7f-4dc006d06f4e" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/app/services/signalRService.js" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/components/access-log/AccessLogFilter.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/lib/api/accessLogApi.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/other.xml" beforeDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/(face-register)/_layout.jsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/(face-register)/capture-face.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/(face-register)/preview-face.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/(face-register)/register-face.jsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/audio/capture.mp3" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/audio/success.mp3" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/gif/guidance.gif" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/calendar.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/face_register.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/history.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/Utilities.jsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/eas.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/employee-face-api.js" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postcss.config.js" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/store/capturesStore.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/other.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/other.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/access-log/[id].jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/access-log/[id].jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app.json" beforeDir="false" afterPath="$PROJECT_DIR$/app.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(auth)/sign-in.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(auth)/sign-in.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(tabs)/access-log.jsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(tabs)/home.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(tabs)/home.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(tabs)/profile.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(tabs)/profile.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/_layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/_layout.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/babel.config.js" beforeDir="false" afterPath="$PROJECT_DIR$/babel.config.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/components/access-log/AccessLogScreen.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/access-log/AccessLogScreen.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/constants/images.js" beforeDir="false" afterPath="$PROJECT_DIR$/constants/images.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/context/GlobalProvider.js" beforeDir="false" afterPath="$PROJECT_DIR$/context/GlobalProvider.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/environment/environment.Development.js" beforeDir="false" afterPath="$PROJECT_DIR$/environment/environment.Development.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/auth.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/auth.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tsconfig.json" beforeDir="false" afterPath="$PROJECT_DIR$/tsconfig.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -37,18 +60,18 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;feat/T019-view-access-log&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/Asus/Desktop/SMARTDOOR/Mobile-SmartDoorAI&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "git-widget-placeholder": "Merging feat/T019-view-access-log",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/Asus/Desktop/SMARTDOOR/Mobile-SmartDoorAI"
   }
-}</component>
+}]]></component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">

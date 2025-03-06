@@ -40,6 +40,10 @@ const SignIn = () => {
       setUser({
         email: result.email,
         name: result.employeeName,
+        id: result.employeeID,
+        role: result.role,
+        code: result.code,
+        accessToken: result.token,
       });
       setIsLogged(true);
 
@@ -73,7 +77,7 @@ const SignIn = () => {
             </View>
 
             <Text className="text-2xl font-semibold text-white mt-6 font-psemibold">
-              Đăng Nhập Nhân Viên
+              Đăng Nhập
             </Text>
 
             <FormField

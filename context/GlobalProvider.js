@@ -17,7 +17,7 @@ const GlobalContext = createContext({
 
 export const useGlobalContext = () => useContext(GlobalContext);
 
-const GlobalProvider = ({ children }) => {
+export const GlobalProvider = ({ children }) => {
   const [isLogged, setIsLogged] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,10 +57,6 @@ const GlobalProvider = ({ children }) => {
   useEffect(() => {
     if (signalRConnected) {
       const handleAccessLog = (newLog) => {
-        console.log("New access log received:", newLog);
-        console.log("user:", user);
-        console.log("newLog:", newLog);
-        // So sánh employeeID từ server và user.employeeId
         if (user && newLog.employeeID === user.employeeId) {
           setAccessLogs((prevLogs) => [newLog, ...prevLogs]);
         }

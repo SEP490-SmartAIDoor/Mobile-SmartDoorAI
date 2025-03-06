@@ -4,6 +4,7 @@ import cards from "../assets/images/cards.png";
 import path from "../assets/images/path.png";
 import logoSmall from "../assets/images/logo-small.png";
 import empty from "../assets/images/empty.png";
+
 import gif from "../assets/images/Corbin Studio.gif";
 import logo from "../assets/images/logo-adsfo.png";
 import log from "../assets/images/accesslog.png";
