@@ -23,7 +23,6 @@ import { viVN } from "date-fns/locale";
 import { icons } from "../../constants";
 import { useRouter } from "expo-router";
 
-// Configure Vietnamese locale for Calendar
 LocaleConfig.locales["vi"] = {
   monthNames: [
     "Tháng 1",
@@ -91,7 +90,6 @@ const VIEW_MODES = {
 // Helper function to format time from TimeSpan
 const formatTime = (timeString) => {
   if (!timeString) return "";
-  // Handle .NET TimeSpan format "hh:mm:ss"
   const parts = timeString.split(":");
   if (parts.length >= 2) {
     return `${parts[0]}:${parts[1]}`;
@@ -131,13 +129,13 @@ const translateScheduleType = (type) => {
 const getScheduleTypeColor = (type) => {
   switch (type) {
     case SCHEDULE_TYPES.REGULAR:
-      return "#4CAF50"; // Green
+      return "#4CAF50";
     case SCHEDULE_TYPES.TEMPORARY:
-      return "#FF9800"; // Orange
+      return "#FF9800";
     case SCHEDULE_TYPES.OVERTIME:
-      return "#2196F3"; // Blue
+      return "#2196F3";
     default:
-      return "#757575"; // Gray
+      return "#757575";
   }
 };
 
@@ -204,14 +202,67 @@ export default function Schedule() {
     };
   }, [isMounted]);
 
+  const ScheduleTypesTable = () => {
+    return (
+      <View style={styles.tableMainContainer}>
+        <View style={styles.tableContainer}>
+          {/* Header row with adjusted column widths and padding */}
+          <View style={styles.tableHeader}>
+            <Text style={[styles.headerCell, { flex: 0.2 }]}>Màu sắc</Text>
+            <Text
+              style={[styles.headerCell, { flex: 0.28, textAlign: "center" }]}
+            >
+              Loại
+            </Text>
+            <Text
+              style={[styles.headerCell, { flex: 0.52, textAlign: "center" }]}
+            >
+              Mô tả
+            </Text>
+          </View>
+
+          {/* Data rows with adjusted column widths and padding */}
+          {Object.values(SCHEDULE_TYPES).map((type) => (
+            <View key={type} style={styles.tableRow}>
+              {/* Color cell */}
+              <View style={[styles.colorCell, { flex: 0.2 }]}>
+                <View
+                  style={[
+                    styles.colorBox,
+                    { backgroundColor: getScheduleTypeColor(type) },
+                  ]}
+                />
+              </View>
+
+              {/* Type cell with fixed alignment */}
+              <View style={[styles.typeCell, { flex: 0.28 }]}>
+                <Text style={styles.typeText}>
+                  {translateScheduleType(type)}
+                </Text>
+              </View>
+
+              {/* Description cell with more space */}
+              <Text style={[styles.descriptionCell, { flex: 0.52 }]}>
+                {type === SCHEDULE_TYPES.REGULAR &&
+                  "Lịch làm việc thường xuyên theo quy định"}
+                {type === SCHEDULE_TYPES.OVERTIME &&
+                  "Lịch làm thêm giờ ngoài giờ làm chính"}
+                {type === SCHEDULE_TYPES.TEMPORARY &&
+                  "Lịch tạm thời hoặc thay đổi đột xuất"}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
   // Component lifecycle management
   useEffect(() => {
     setIsMounted(true);
 
-    // Load data when component mounts
     loadSchedules();
 
-    // Cleanup when component unmounts
     return () => {
       setIsMounted(false);
     };
@@ -221,15 +272,12 @@ export default function Schedule() {
   useEffect(() => {
     if (!isMounted) return;
 
-    // Skip during transitions to prevent state update conflicts
     if (viewTransitioning) return;
 
-    // Reset filter for LIST view
     if (viewMode === VIEW_MODES.LIST) {
       setListFilter("all");
     }
 
-    // Reset common states for all view changes
     setSelectedDate(format(new Date(), "yyyy-MM-dd"));
     setSelectedSchedule(null);
     setDetailModalVisible(false);
@@ -250,7 +298,7 @@ export default function Schedule() {
         };
       }
     });
-  
+
     // Highlight selected date
     if (marked[selectedDate]) {
       marked[selectedDate] = {
@@ -264,7 +312,7 @@ export default function Schedule() {
         selectedColor: "#e63946",
       };
     }
-  
+
     return marked;
   }, [schedules, selectedDate]);
 
@@ -285,7 +333,6 @@ export default function Schedule() {
 
   // Get filtered schedules for list view
   const filteredSchedulesSorted = useMemo(() => {
-    // Always start with a fresh copy of valid schedules
     let filteredSchedules = schedules.filter(
       (schedule) => schedule && schedule.timestamp
     );
@@ -293,11 +340,10 @@ export default function Schedule() {
     // Apply filter based on selected filter type
     switch (listFilter) {
       case "week": {
-        // Create fresh date objects each time to avoid mutation issues
         const currentDate = new Date();
-        const dayOfWeek = currentDate.getDay() || 7; // Convert Sunday (0) to 7
+        const dayOfWeek = currentDate.getDay() || 7;
         const weekStart = new Date(currentDate);
-        weekStart.setDate(currentDate.getDate() - dayOfWeek + 1); // Monday
+        weekStart.setDate(currentDate.getDate() - dayOfWeek + 1);
         weekStart.setHours(0, 0, 0, 0);
 
         const weekEnd = new Date(weekStart);
@@ -319,7 +365,6 @@ export default function Schedule() {
 
       case "month": {
         const today = new Date();
-        // Create fresh date objects to avoid mutation issues
         const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
         const monthEnd = new Date(
           today.getFullYear(),
@@ -345,7 +390,6 @@ export default function Schedule() {
       }
 
       default:
-        // "all" filter, no additional filtering needed
         break;
     }
 
@@ -414,16 +458,12 @@ export default function Schedule() {
       return;
     }
 
-    // Set transition flag to prevent state updates during transition
     setViewTransitioning(true);
     setMenuVisible(false);
 
-    // Add a small delay for menu animation to complete
     setTimeout(() => {
-      // Change view mode
       setViewMode(mode);
 
-      // Reset necessary states for the new view
       setSelectedDate(format(new Date(), "yyyy-MM-dd"));
       if (mode === VIEW_MODES.LIST) {
         setListFilter("all");
@@ -431,7 +471,6 @@ export default function Schedule() {
       setSelectedSchedule(null);
       setDetailModalVisible(false);
 
-      // Clear transition flag after state updates
       setTimeout(() => {
         setViewTransitioning(false);
       }, 50);
@@ -503,40 +542,61 @@ export default function Schedule() {
       case VIEW_MODES.CALENDAR:
         return (
           <View style={{ flex: 1 }} key="calendar-view">
-            <Calendar
-              // Customize calendar appearance
-              theme={{
-                backgroundColor: "#0a0a0a",
-                calendarBackground: "#0a0a0a",
-                textSectionTitleColor: "#cccccc",
-                selectedDayBackgroundColor: "#e63946",
-                selectedDayTextColor: "white",
-                textMonthFontSize: 18,
-                textDayFontSize: 16,
-                textDayHeaderFontSize: 14,
-                todayTextColor: "#e63946",
-                dayTextColor: "white",
-                textDisabledColor: "#666666",
-                dotColor: "#e63946",
-                selectedDotColor: "white",
-                monthTextMarginTop: 8,
-                arrowColor: "white",
-                monthTextColor: "white",
-              }}
-              // Current date
-              current={selectedDate}
-              // Mark dates
-              markedDates={markedDates}
-              // Handle date selection
-              onDayPress={(day) => {
-                setSelectedDate(day.dateString);
-                if (selectedDateSchedules.length > 0) {
-                  loadScheduleDetails(selectedDateSchedules[0]?.scheduleID);
-                }
-              }}
-              // Enable swipe
-              enableSwipeMonths={true}
-            />
+            <View style={styles.calendarContainer}>
+              <Calendar
+                // Customize calendar appearance
+                theme={{
+                  backgroundColor: "#0a0a0a",
+                  calendarBackground: "#0a0a0a",
+                  textSectionTitleColor: "#cccccc",
+                  selectedDayBackgroundColor: "#e63946",
+                  selectedDayTextColor: "white",
+                  textMonthFontSize: 18,
+                  textDayFontSize: 16,
+                  textDayHeaderFontSize: 14,
+                  todayTextColor: "#e63946",
+                  dayTextColor: "white",
+                  textDisabledColor: "#666666",
+                  dotColor: "#e63946",
+                  selectedDotColor: "white",
+                  monthTextMarginTop: 8,
+                  arrowColor: "white",
+                  monthTextColor: "white",
+                }}
+                current={selectedDate}
+                markedDates={markedDates}
+                onDayPress={(day) => {
+                  setSelectedDate(day.dateString);
+
+                  setSelectedSchedule(null);
+                  setDetailModalVisible(false);
+
+                  const scheduleForDay = schedules.filter((schedule) => {
+                    if (!schedule || !schedule.timestamp) return false;
+                    try {
+                      const scheduleDate = safeParseISO(schedule.timestamp);
+                      return isSameDay(
+                        scheduleDate,
+                        safeParseISO(day.dateString)
+                      );
+                    } catch (e) {
+                      console.error("Error comparing dates:", e);
+                      return false;
+                    }
+                  });
+
+                  if (scheduleForDay.length > 0) {
+                    loadScheduleDetails(scheduleForDay[0].scheduleID);
+                  }
+                }}
+                enableSwipeMonths={true}
+              />
+            </View>
+
+            {/* Schedule Types Table below calendar */}
+            <View style={styles.tableWrapper}>
+              <ScheduleTypesTable />
+            </View>
           </View>
         );
 
@@ -682,14 +742,26 @@ export default function Schedule() {
 
           {selectedSchedule ? (
             <ScrollView style={styles.modalBody}>
-              <View style={styles.detailRow}>
+              <View
+                style={[
+                  styles.detailRow,
+                  styles.fadeInUp,
+                  { animationDelay: "0.1s" },
+                ]}
+              >
                 <Text style={styles.detailLabel}>Tiêu đề:</Text>
                 <Text style={styles.detailValue}>
                   {selectedSchedule.title || "Không có tiêu đề"}
                 </Text>
               </View>
 
-              <View style={styles.detailRow}>
+              <View
+                style={[
+                  styles.detailRow,
+                  styles.fadeInUp,
+                  { animationDelay: "0.2s" },
+                ]}
+              >
                 <Text style={styles.detailLabel}>Ngày chi tiết:</Text>
                 <Text style={styles.detailValue}>
                   {selectedSchedule.timestamp
@@ -698,7 +770,13 @@ export default function Schedule() {
                 </Text>
               </View>
 
-              <View style={styles.detailRow}>
+              <View
+                style={[
+                  styles.detailRow,
+                  styles.fadeInUp,
+                  { animationDelay: "0.3s" },
+                ]}
+              >
                 <Text style={styles.detailLabel}>Thời gian:</Text>
                 <Text style={styles.detailValue}>
                   {formatTime(selectedSchedule.startTime)} -{" "}
@@ -706,7 +784,13 @@ export default function Schedule() {
                 </Text>
               </View>
 
-              <View style={styles.detailRow}>
+              <View
+                style={[
+                  styles.detailRow,
+                  styles.fadeInUp,
+                  { animationDelay: "0.4s" },
+                ]}
+              >
                 <Text style={styles.detailLabel}>Loại lịch:</Text>
                 <View
                   style={[
@@ -724,7 +808,13 @@ export default function Schedule() {
                 </View>
               </View>
 
-              <View style={styles.detailRow}>
+              <View
+                style={[
+                  styles.detailRow,
+                  styles.fadeInUp,
+                  { animationDelay: "0.5s" },
+                ]}
+              >
                 <Text style={styles.detailLabel}>Địa điểm:</Text>
                 <Text style={styles.detailValue}>
                   {selectedSchedule.locationAddress || "Chưa có địa điểm"}
@@ -732,7 +822,13 @@ export default function Schedule() {
               </View>
 
               {selectedSchedule.startDate && selectedSchedule.endDate && (
-                <View style={styles.detailRow}>
+                <View
+                  style={[
+                    styles.detailRow,
+                    styles.fadeInUp,
+                    { animationDelay: "0.6s" },
+                  ]}
+                >
                   <Text style={styles.detailLabel}>Thời gian hiệu lực:</Text>
                   <Text style={styles.detailValue}>
                     {format(
@@ -907,7 +1003,7 @@ const styles = StyleSheet.create({
   },
   upcomingSchedules: {
     flex: 0,
-    maxHeight: "30%", // Only show a small portion for upcoming schedules when needed
+    maxHeight: "30%",
   },
   schedulesList: {
     paddingHorizontal: 16,
@@ -1129,5 +1225,68 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     tintColor: "white",
+  },
+  tableWrapper: {
+    marginTop: 10,
+    marginBottom: 10,
+    paddingHorizontal: 8,
+  },
+  tableMainContainer: {
+    backgroundColor: "#121212",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#333333",
+  },
+  tableContainer: {
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+  tableHeader: {
+    flexDirection: "row",
+    backgroundColor: "#1a1a1a",
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#333333",
+    alignItems: "center",
+  },
+  headerCell: {
+    color: "white",
+    fontFamily: "Poppins-Bold",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  tableRow: {
+    flexDirection: "row",
+    backgroundColor: "#0a0a0a",
+    borderBottomWidth: 1,
+    borderBottomColor: "#262626",
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  colorCell: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  colorBox: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+  },
+  typeCell: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  typeText: {
+    color: "white",
+    fontFamily: "Poppins-Medium",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  descriptionCell: {
+    color: "#cccccc",
+    fontFamily: "Poppins-Regular",
+    fontSize: 13,
+    paddingHorizontal: 8,
+    flexWrap: "wrap",
   },
 });
