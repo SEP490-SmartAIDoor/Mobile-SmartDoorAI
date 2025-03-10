@@ -54,6 +54,7 @@ const RootLayout = () => {
         <Stack.Screen name="(face-register)" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="search/[query]" options={{ headerShown: false }} />
+        <Stack.Screen name="(schedule)" options={{ headerShown: false }} />
       </Stack>
     </GlobalProvider>
   );

@@ -280,7 +280,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.schedule}
                   title="Lịch làm việc"
-                  onPress={() => console.log("Schedule pressed")}
+                  onPress={() => router.navigate("/(schedule)/schedule")}
                   iconSize="w-7 h-7"
                 />
               </View>
