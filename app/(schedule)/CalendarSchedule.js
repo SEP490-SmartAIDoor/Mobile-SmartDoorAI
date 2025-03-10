@@ -22,6 +22,7 @@ import { format, parseISO, isSameDay } from "date-fns";
 import { viVN } from "date-fns/locale";
 import { icons } from "../../constants";
 import { useRouter } from "expo-router";
+import { enUS } from 'date-fns/locale';
 
 LocaleConfig.locales["vi"] = {
   monthNames: [
@@ -63,15 +64,7 @@ LocaleConfig.locales["vi"] = {
   ],
   dayNamesShort: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
 };
-LocaleConfig.locales["vi"].dayNamesShort = [
-  "CN",
-  "T2",
-  "T3",
-  "T4",
-  "T5",
-  "T6",
-  "T7",
-];
+LocaleConfig.defaultLocale = "vi";
 
 // Schedule types based on the enum
 const SCHEDULE_TYPES = {
@@ -101,6 +94,11 @@ const formatTime = (timeString) => {
 const safeParseISO = (dateString) => {
   try {
     if (!dateString) return new Date();
+
+    // If it's already a Date object, return it
+    if (dateString instanceof Date) return dateString;
+
+    // Handle string formats
     return parseISO(dateString);
   } catch (error) {
     console.error("Error parsing date:", dateString, error);
@@ -114,6 +112,67 @@ const formatVietnameseDate = (date) => {
     locale: viVN,
   });
   return formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+};
+
+const formatVietnameseFullDate = (date) => {
+  if (!date) return "Không xác định";
+  try {
+    // Ensure we have a valid date object
+    const dateObj = typeof date === "string" ? safeParseISO(date) : date;
+
+    // Format with Vietnamese locale, using a pattern that ensures Vietnamese day names
+    const formattedDate = format(dateObj, "EEEE, dd/MM/yyyy", {
+      locale: viVN,
+    });
+
+    // Debug output (remove in production)
+    console.log("Original date:", date);
+    console.log("Formatted date:", formattedDate);
+
+    // Capitalize first letter according to Vietnamese convention
+    return formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+  } catch (error) {
+    console.error("Lỗi định dạng ngày:", error, date);
+    return "Không xác định";
+  }
+};
+
+const translateDayName = (dayName) => {
+  const dayTranslations = {
+    Sunday: "Chủ nhật",
+    Monday: "Thứ hai",
+    Tuesday: "Thứ ba",
+    Wednesday: "Thứ tư",
+    Thursday: "Thứ năm",
+    Friday: "Thứ sáu",
+    Saturday: "Thứ bảy",
+  };
+
+  return dayTranslations[dayName] || dayName;
+};
+
+const formatVietnameseDateFallback = (date) => {
+  if (!date) return "Không xác định";
+  try {
+    const dateObj = typeof date === "string" ? safeParseISO(date) : date;
+
+    const englishDayName = format(dateObj, "EEEE", { locale: enUS });
+
+    const vietnameseDayName = translateDayName(englishDayName);
+
+    const dateNumbersFormatted = format(dateObj, "dd/MM/yyyy");
+
+    return `${vietnameseDayName}, ${dateNumbersFormatted}`;
+  } catch (error) {
+    console.error("Lỗi định dạng ngày:", error);
+    return "Không xác định";
+  }
+};
+
+const formatVietnameseDateTime = (date) => {
+  if (!date) return "Không xác định";
+  const parsedDate = safeParseISO(date);
+  return format(parsedDate, "dd/MM/yyyy", { locale: viVN });
 };
 
 const translateScheduleType = (type) => {
@@ -605,14 +664,7 @@ export default function Schedule() {
           <View style={{ flex: 1 }} key="agenda-view">
             <View style={[styles.agendaDateHeader, { height: 60 }]}>
               <Text style={[styles.agendaDateText, { fontSize: 18 }]}>
-                {format(safeParseISO(selectedDate), "cccc, dd/MM/yyyy", {
-                  locale: viVN,
-                })
-                  .charAt(0)
-                  .toUpperCase() +
-                  format(safeParseISO(selectedDate), "cccc, dd/MM/yyyy", {
-                    locale: viVN,
-                  }).slice(1)}
+                {formatVietnameseDateFallback(selectedDate)}
               </Text>
             </View>
 
@@ -765,7 +817,7 @@ export default function Schedule() {
                 <Text style={styles.detailLabel}>Ngày chi tiết:</Text>
                 <Text style={styles.detailValue}>
                   {selectedSchedule.timestamp
-                    ? formatVietnameseDate(selectedSchedule.timestamp)
+                    ? formatVietnameseDateFallback(selectedSchedule.timestamp)
                     : "Không xác định"}
                 </Text>
               </View>
@@ -831,15 +883,8 @@ export default function Schedule() {
                 >
                   <Text style={styles.detailLabel}>Thời gian hiệu lực:</Text>
                   <Text style={styles.detailValue}>
-                    {format(
-                      safeParseISO(selectedSchedule.startDate),
-                      "dd MMMM yyyy"
-                    )}{" "}
-                    -{" "}
-                    {format(
-                      safeParseISO(selectedSchedule.endDate),
-                      "dd MMMM yyyy"
-                    )}
+                    {formatVietnameseDateTime(selectedSchedule.startDate)} -
+                    {formatVietnameseDateTime(selectedSchedule.endDate)}
                   </Text>
                 </View>
               )}
