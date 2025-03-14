@@ -11,13 +11,12 @@ import {
   Modal,
   StatusBar,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 
 import { images, icons } from "../../constants";
-import { CustomButton } from "../../components";
+import { CustomButton, FaceRegistrationCard } from "../../components";
 import { useGlobalContext } from "../../context/GlobalProvider";
-import { getEmployeeFaces } from "../../lib/employee-face-api";
-
 const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
   return (
     <TouchableOpacity
@@ -73,7 +72,7 @@ const Home = () => {
   const [menuVisible, setMenuVisible] = useState(false);
   const [notificationCount, setNotificationCount] = useState(10);
   const [expandedNews, setExpandedNews] = useState(false);
-
+  
   const formatWelcomeMessage = () => {
     if (!user || !user.name) return null;
 
@@ -262,8 +261,16 @@ const Home = () => {
       </Modal>
 
       <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Face Registration Status Card */}
+        {isLogged && user && (
+          <View className="px-5 mt-6">
+            <Text className="text-white text-xl font-pbold mb-4">Trạng thái đăng ký</Text>
+            <FaceRegistrationCard userId={user.id} />
+          </View>
+        )}
+
         {/* Tiện ích Section */}
-        <View className="px-5 mt-6">
+        <View className="px-5 mt-4">
           <Text className="text-white text-xl font-pbold mb-5">Tiện ích</Text>
 
           <View className="bg-[#151515] rounded-xl p-5 border border-[#333333] mb-8">
@@ -280,7 +287,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.schedule}
                   title="Lịch làm việc"
-                  onPress={() => router.navigate("/(schedule)/schedule")}
+                  onPress={() => router.push("/(schedule)/schedule")}
                   iconSize="w-7 h-7"
                 />
               </View>
@@ -288,9 +295,7 @@ const Home = () => {
                 <FeatureCard
                   icon={images.face}
                   title="Đăng ký khuôn mặt"
-                  onPress={() =>
-                    router.navigate("/(face-register)/register-face")
-                  }
+                  onPress={() => router.push("/(face-register)/register-face")}
                   iconSize="w-7 h-7"
                 />
               </View>

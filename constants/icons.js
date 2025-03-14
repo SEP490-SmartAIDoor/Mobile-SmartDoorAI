@@ -17,6 +17,10 @@ import schedule from "../assets/icons/schedule-icon.png";
 import log from "../assets/icons/accesslog-icon.png";
 import calendar from "../assets/icons/schedule-icon-1.png"
 import arrowleft from "../assets/icons/arrow-left.png";
+import error from "../assets/icons/error.png";
+import declined from "../assets/icons/declined.png";
+import approved from "../assets/icons/approved.png";
+import pending from "../assets/icons/pending.png";
 
 export default {
   play,
@@ -37,5 +41,9 @@ export default {
   schedule,
   log,
   calendar,
-  arrowleft
+  arrowleft,
+  error,
+  declined,
+  approved,
+  pending,
 };
