@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 5.9.1"
+    "version": ">= 5.9.1",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -14,7 +15,18 @@
     "preview": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease",
+        "image": "latest",
+        "gradleProperties": {
+          "android.enableR8.fullMode": "false",
+          "org.gradle.jvmargs": "-Xmx4096m -XX:MaxPermSize=4096m -XX:+HeapDumpOnOutOfMemoryError",
+          "android.enableDexingArtifactTransform.desugaring": "false"
+        }
+      },
+      "env": {
+        "EXPO_PUBLIC_ENV": "preview",
+        "APP_ENV": "preview"
       }
     },
     "production": {

@@ -29,7 +29,14 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "package": "com.jsm.smartdoorai"
+      "package": "com.jsm.smartdoorai",
+      "compileSdkVersion": 33,
+      "targetSdkVersion": 33,
+      "resourceExcludePatterns": [
+        "drawable-mdpi/*news*.png",
+        "**/assets_images_news*.png"
+      ],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "favicon": "./assets/favicon.png"
