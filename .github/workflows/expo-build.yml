@@ -4,12 +4,13 @@ on:
   push:
     branches:
       - main
+
 jobs:
   build:
     name: Install and build
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -17,6 +18,29 @@ jobs:
         with:
           node-version: 18.x
           cache: npm
+
+      - name: Install ImageMagick
+        run: sudo apt-get install -y imagemagick
+
+      - name: Rename image files
+        run: |
+          mv assets/images/news-1.png assets/images/news_1.png || true
+          mv assets/images/news-2.png assets/images/news_2.png || true
+          mv assets/images/news-3.png assets/images/news_3.png || true
+          mv assets/images/news-4.png assets/images/news_4.png || true
+          mv assets/images/news-5.png assets/images/news_5.png || true
+          mv assets/images/news-6.png assets/images/news_6.png || true
+          ls -la assets/images # Debug: kiểm tra file
+
+      - name: Optimize images
+        run: |
+          magick assets/images/news_1.png -resize 4096x4096 assets/images/news_1.png || true
+          magick assets/images/news_2.png -resize 4096x4096 assets/images/news_2.png || true
+          magick assets/images/news_3.png -resize 4096x4096 assets/images/news_3.png || true
+          magick assets/images/news_4.png -resize 4096x4096 assets/images/news_4.png || true
+          magick assets/images/news_5.png -resize 4096x4096 assets/images/news_5.png || true
+          magick assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png || true
+          ls -la assets/images # Debug: kiểm tra file
 
       - name: Setup Expo and EAS
         uses: expo/expo-github-action@v8
@@ -28,14 +52,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Remove problematic images
-        run: |
-          find ./assets/images -name "news2.png" -delete || true
-          find ./assets/images -name "news3.png" -delete || true
-          find ./assets/images -name "news6.png" -delete || true
+      - name: Clear Metro cache
+        run: npx expo start --clear --no-dev
 
       - name: Build Android APK
-        run: eas build --platform android --profile preview --non-interactive --wait
+        run: eas build --platform android --profile preview --non-interactive --wait --clear-cache
+        env:
+          EXPO_PUBLIC_ENV: preview
 
       - name: Get build URL
         run: echo "Build completed. You can download the APK from your Expo dashboard at https://expo.dev"

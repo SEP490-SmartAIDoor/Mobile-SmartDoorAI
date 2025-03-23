@@ -11,12 +11,12 @@ import log from "../assets/images/accesslog.png";
 import face from "../assets/images/face.png";
 import schedule from "../assets/images/schedule.png";
 import menu from "../assets/images/menu.png";
-import news1 from "../assets/images/news-1.png";
-import news2 from "../assets/images/news-2.png";
-import news3 from "../assets/images/news-3.png";
-import news4 from "../assets/images/news-4.png";
-import news5 from "../assets/images/news-5.png";
-import news6 from "../assets/images/news-6.png";
+import news1 from "../assets/images/news_1.png";
+import news2 from "../assets/images/news_2.png";
+import news3 from "../assets/images/news_3.png";
+import news4 from "../assets/images/news_4.png";
+import news5 from "../assets/images/news_5.png";
+import news6 from "../assets/images/news_6.png";
 
 export default {
   profile,
