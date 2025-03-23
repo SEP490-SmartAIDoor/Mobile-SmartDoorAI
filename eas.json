@@ -17,16 +17,12 @@
       "android": {
         "buildType": "apk",
         "gradleCommand": ":app:assembleRelease",
-        "image": "latest",
-        "gradleProperties": {
-          "android.enableR8.fullMode": "false",
-          "org.gradle.jvmargs": "-Xmx4096m -XX:MaxPermSize=4096m -XX:+HeapDumpOnOutOfMemoryError",
-          "android.enableDexingArtifactTransform.desugaring": "false"
-        }
+        "image": "latest"
       },
       "env": {
         "EXPO_PUBLIC_ENV": "preview",
-        "APP_ENV": "preview"
+        "APP_ENV": "preview",
+        "GRADLE_OPTS": "-Dorg.gradle.jvmargs='-Xmx4096m -XX:MaxPermSize=4096m -XX:+HeapDumpOnOutOfMemoryError' -Dandroid.enableR8.fullMode=false -Dandroid.enableDexingArtifactTransform.desugaring=false"
       }
     },
     "production": {
