@@ -19,8 +19,17 @@ jobs:
           node-version: 18.x
           cache: npm
 
-      - name: Install ImageMagick
-        run: sudo apt-get install -y imagemagick
+      - name: Install ImageMagick and configure policy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          # Kiểm tra phiên bản ImageMagick
+          magick --version || echo "ImageMagick installation failed"
+          # Sửa file chính sách (nếu cần)
+          sudo sed -i 's/<policy domain="coder" rights="none" pattern="PDF" \/>/<policy domain="coder" rights="read|write" pattern="PDF" \/>/' /etc/ImageMagick-*/policy.xml || true
+          sudo sed -i 's/<policy domain="coder" rights="none" pattern="PNG" \/>/<policy domain="coder" rights="read|write" pattern="PNG" \/>/' /etc/ImageMagick-*/policy.xml || true
+          # Kiểm tra lệnh magick
+          which magick || echo "magick command not found"
 
       - name: Check image files
         run: |
