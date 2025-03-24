@@ -52,9 +52,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Clear Metro cache
-        run: npx expo start --clear --no-dev
-
       - name: Build Android APK
         run: eas build --platform android --profile preview --non-interactive --wait --clear-cache
         env:
