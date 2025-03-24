@@ -24,12 +24,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick
           # Kiểm tra phiên bản ImageMagick
-          magick --version || echo "ImageMagick installation failed"
+          convert --version || echo "ImageMagick installation failed"
           # Sửa file chính sách (nếu cần)
           sudo sed -i 's/<policy domain="coder" rights="none" pattern="PDF" \/>/<policy domain="coder" rights="read|write" pattern="PDF" \/>/' /etc/ImageMagick-*/policy.xml || true
           sudo sed -i 's/<policy domain="coder" rights="none" pattern="PNG" \/>/<policy domain="coder" rights="read|write" pattern="PNG" \/>/' /etc/ImageMagick-*/policy.xml || true
-          # Kiểm tra lệnh magick
-          which magick || echo "magick command not found"
+          # Kiểm tra lệnh convert
+          which convert || echo "convert command not found"
 
       - name: Check image files
         run: |
@@ -43,12 +43,12 @@ jobs:
 
       - name: Optimize images
         run: |
-          magick assets/images/news_1.png -resize 4096x4096 assets/images/news_1.png
-          magick assets/images/news_2.png -resize 4096x4096 assets/images/news_2.png
-          magick assets/images/news_3.png -resize 4096x4096 assets/images/news_3.png
-          magick assets/images/news_4.png -resize 4096x4096 assets/images/news_4.png
-          magick assets/images/news_5.png -resize 4096x4096 assets/images/news_5.png
-          magick assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png
+          convert assets/images/news_1.png -resize 4096x4096 assets/images/news_1.png
+          convert assets/images/news_2.png -resize 4096x4096 assets/images/news_2.png
+          convert assets/images/news_3.png -resize 4096x4096 assets/images/news_3.png
+          convert assets/images/news_4.png -resize 4096x4096 assets/images/news_4.png
+          convert assets/images/news_5.png -resize 4096x4096 assets/images/news_5.png
+          convert assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png
           ls -la assets/images # Debug: kiểm tra file sau khi tối ưu hóa
 
       - name: Setup Expo and EAS
