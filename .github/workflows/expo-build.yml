@@ -22,15 +22,25 @@ jobs:
       - name: Install ImageMagick
         run: sudo apt-get install -y imagemagick
 
+      - name: Check image files
+        run: |
+          ls -la assets/images # Debug: kiểm tra file trước khi tối ưu hóa
+          if [ ! -f assets/images/news_1.png ]; then echo "Error: news_1.png not found"; exit 1; fi
+          if [ ! -f assets/images/news_2.png ]; then echo "Error: news_2.png not found"; exit 1; fi
+          if [ ! -f assets/images/news_3.png ]; then echo "Error: news_3.png not found"; exit 1; fi
+          if [ ! -f assets/images/news_4.png ]; then echo "Error: news_4.png not found"; exit 1; fi
+          if [ ! -f assets/images/news_5.png ]; then echo "Error: news_5.png not found"; exit 1; fi
+          if [ ! -f assets/images/news_6.png ]; then echo "Error: news_6.png not found"; exit 1; fi
+
       - name: Optimize images
         run: |
-          magick assets/images/news_1.png -resize 4096x4096 assets/images/news_1.png || true
-          magick assets/images/news_2.png -resize 4096x4096 assets/images/news_2.png || true
-          magick assets/images/news_3.png -resize 4096x4096 assets/images/news_3.png || true
-          magick assets/images/news_4.png -resize 4096x4096 assets/images/news_4.png || true
-          magick assets/images/news_5.png -resize 4096x4096 assets/images/news_5.png || true
-          magick assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png || true
-          ls -la assets/images # Debug: kiểm tra file
+          magick assets/images/news_1.png -resize 4096x4096 assets/images/news_1.png
+          magick assets/images/news_2.png -resize 4096x4096 assets/images/news_2.png
+          magick assets/images/news_3.png -resize 4096x4096 assets/images/news_3.png
+          magick assets/images/news_4.png -resize 4096x4096 assets/images/news_4.png
+          magick assets/images/news_5.png -resize 4096x4096 assets/images/news_5.png
+          magick assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png
+          ls -la assets/images # Debug: kiểm tra file sau khi tối ưu hóa
 
       - name: Setup Expo and EAS
         uses: expo/expo-github-action@v8
