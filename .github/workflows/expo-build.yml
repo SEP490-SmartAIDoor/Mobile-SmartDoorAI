@@ -51,6 +51,27 @@ jobs:
           convert assets/images/news_6.png -resize 4096x4096 assets/images/news_6.png
           ls -la assets/images # Debug: kiểm tra file sau khi tối ưu hóa
 
+      - name: Check and verify app icons
+        run: |
+          # Check if app icon exists
+          if [ ! -f assets/Logo ADSFO.png ]; then 
+            echo "Error: app icon (assets/Logo ADSFO.png) not found!"
+            exit 1
+          fi
+
+          # Verify and create adaptive icon background if needed
+          if [ ! -f assets/adaptive-icon.png ]; then
+            echo "Creating adaptive icon from main icon..."
+            convert assets/icon.png -resize 1024x1024 -background white -gravity center -extent 1024x1024 assets/adaptive-icon.png
+          fi
+
+          # Verify icon directory structure for Android
+          mkdir -p android/app/src/main/res/mipmap-hdpi
+          mkdir -p android/app/src/main/res/mipmap-mdpi
+          mkdir -p android/app/src/main/res/mipmap-xhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxhdpi
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+
       - name: Setup Expo and EAS
         uses: expo/expo-github-action@v8
         with:
