@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "smartdoorai",
+    "name": "ADSFO for Employees",
     "slug": "smartdoorai",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,10 +19,6 @@
       "supportsTablet": true
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
       "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",
