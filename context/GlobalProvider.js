@@ -3,6 +3,9 @@ import { router } from "expo-router";
 import { Alert } from "react-native";
 import { getCurrentUser, checkAuthStatus, logoutUser } from "../lib/auth";
 import signalRService from "../app/services/signalRService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { TokenManager } from "../lib/token-manager";
+import { employeeLogin } from "../lib/auth";
 
 const GlobalContext = createContext({
   user: null,
@@ -23,6 +26,8 @@ export const GlobalProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [signalRConnected, setSignalRConnected] = useState(false);
   const [accessLogs, setAccessLogs] = useState([]);
+  const [tokenRefreshIntervalId, setTokenRefreshIntervalId] = useState(null);
+  const [autoLoginInProgress, setAutoLoginInProgress] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -70,6 +75,22 @@ export const GlobalProvider = ({ children }) => {
     }
   }, [signalRConnected, user]);
 
+  useEffect(() => {
+    if (isLogged && !tokenRefreshIntervalId) {
+      console.log("Starting token refresh interval");
+      const intervalId = TokenManager.startTokenRefreshInterval();
+      setTokenRefreshIntervalId(intervalId);
+    }
+
+    return () => {
+      if (tokenRefreshIntervalId) {
+        console.log("Stopping token refresh interval");
+        TokenManager.stopTokenRefreshInterval(tokenRefreshIntervalId);
+        setTokenRefreshIntervalId(null);
+      }
+    };
+  }, [isLogged]);
+
   const checkAuth = async () => {
     setLoading(true);
     try {
@@ -93,7 +114,50 @@ export const GlobalProvider = ({ children }) => {
     }
   };
 
-  const handleLogout = () => {
+  const attemptAutoRelogin = async () => {
+    if (autoLoginInProgress) return;
+
+    setAutoLoginInProgress(true);
+    setLoading(true);
+
+    try {
+      const savedCredentials = await AsyncStorage.getItem('savedCredentials');
+      if (savedCredentials) {
+        const { email, code } = JSON.parse(savedCredentials);
+
+        console.log("Auto re-login using saved credentials");
+        await logoutUser();
+
+        const result = await employeeLogin(email, code);
+        setUser({
+          email: result.email,
+          name: result.employeeName,
+          id: result.employeeID,
+          role: result.role,
+          accessToken: result.token,
+        });
+        setIsLogged(true);
+
+        console.log("Auto re-login successful");
+      } else {
+        console.warn("No saved credentials found for auto re-login");
+        handleLogout(true);
+      }
+    } catch (error) {
+      console.error("Auto re-login failed:", error);
+      handleLogout(true);
+    } finally {
+      setAutoLoginInProgress(false);
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = (silent = false) => {
+    if (silent) {
+      performLogout();
+      return;
+    }
+
     // Add confirmation dialog
     Alert.alert(
       "Xác nhận đăng xuất",
@@ -106,39 +170,44 @@ export const GlobalProvider = ({ children }) => {
         {
           text: "Đăng xuất",
           style: "destructive",
-          onPress: async () => {
-            setLoading(true);
-            try {
-              console.log("Đang đăng xuất người dùng...");
-
-              // Disconnect SignalR before logout
-              if (signalRConnected) {
-                await signalRService.stopConnection();
-                setSignalRConnected(false);
-              }
-
-              await logoutUser();
-              console.log("Đăng xuất thành công");
-
-              // Reset state
-              setUser(null);
-              setIsLogged(false);
-              setAccessLogs([]);
-              router.replace("/");
-            } catch (error) {
-              console.error("Lỗi trong quá trình đăng xuất:", error);
-              Alert.alert(
-                "Lỗi đăng xuất",
-                "Không thể đăng xuất. Vui lòng thử lại."
-              );
-            } finally {
-              setLoading(false);
-            }
-          },
+          onPress: performLogout
         },
       ],
       { cancelable: true }
     );
+  };
+
+  const performLogout = async () => {
+    setLoading(true);
+    try {
+      console.log("Đang đăng xuất người dùng...");
+
+      if (tokenRefreshIntervalId) {
+        TokenManager.stopTokenRefreshInterval(tokenRefreshIntervalId);
+        setTokenRefreshIntervalId(null);
+      }
+
+      if (signalRConnected) {
+        await signalRService.stopConnection();
+        setSignalRConnected(false);
+      }
+
+      await logoutUser();
+      console.log("Đăng xuất thành công");
+
+      setUser(null);
+      setIsLogged(false);
+      setAccessLogs([]);
+      router.replace("/");
+    } catch (error) {
+      console.error("Lỗi trong quá trình đăng xuất:", error);
+      Alert.alert(
+        "Lỗi đăng xuất",
+        "Không thể đăng xuất. Vui lòng thử lại."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
