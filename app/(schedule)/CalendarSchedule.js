@@ -22,7 +22,9 @@ import { format, parseISO, isSameDay } from "date-fns";
 import { viVN } from "date-fns/locale";
 import { icons } from "../../constants";
 import { useRouter } from "expo-router";
-import { enUS } from 'date-fns/locale';
+import { enUS } from "date-fns/locale";
+import OTRequestModal from "../(schedule)/OTRequestModal";
+import { useGlobalContext } from "../../context/GlobalProvider";
 
 LocaleConfig.locales["vi"] = {
   monthNames: [
@@ -214,6 +216,12 @@ export default function Schedule() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [listFilter, setListFilter] = useState("all");
   const [viewTransitioning, setViewTransitioning] = useState(false);
+  const { user } = useGlobalContext();
+  const [showOTModal, setShowOTModal] = useState(false);
+
+  const handleOTRequestSuccess = () => {
+    loadSchedules();
+  };
 
   // Load schedules from API
   const loadSchedules = useCallback(async () => {
@@ -260,6 +268,43 @@ export default function Schedule() {
       isActive = false;
     };
   }, [isMounted]);
+
+  const canRequestOvertime = useMemo(() => {
+    // Tính toán lịch cho ngày được chọn trực tiếp trong hàm này
+    const schedulesForSelectedDate = schedules.filter((schedule) => {
+      if (!schedule || !schedule.timestamp) return false;
+
+      try {
+        const scheduleDate = safeParseISO(schedule.timestamp);
+        const selectedDateObj = safeParseISO(selectedDate);
+        return isSameDay(scheduleDate, selectedDateObj);
+      } catch (e) {
+        console.error("Error comparing dates:", e);
+        return false;
+      }
+    });
+
+    console.log("Lịch cho ngày được chọn:", schedulesForSelectedDate);
+
+    if (!schedulesForSelectedDate || schedulesForSelectedDate.length === 0) {
+      console.log("Không có lịch cho ngày này");
+      return false;
+    }
+
+    // Kiểm tra nếu đã có lịch OT trong ngày
+    const hasOvertimeSchedule = schedulesForSelectedDate.some(
+      (schedule) => schedule.scheduleType === SCHEDULE_TYPES.OVERTIME
+    );
+    console.log("Có lịch OT:", hasOvertimeSchedule);
+
+    // Kiểm tra nếu có lịch làm việc thường (REGULAR)
+    const hasRegularSchedule = schedulesForSelectedDate.some(
+      (schedule) => schedule.scheduleType === SCHEDULE_TYPES.REGULAR
+    );
+    console.log("Có lịch REGULAR:", hasRegularSchedule);
+
+    return hasRegularSchedule && !hasOvertimeSchedule;
+  }, [schedules, selectedDate]);
 
   const ScheduleTypesTable = () => {
     return (
@@ -599,6 +644,24 @@ export default function Schedule() {
 
     switch (viewMode) {
       case VIEW_MODES.CALENDAR:
+        // Lấy ngày hiện tại theo định dạng yyyy-MM-dd
+        const today = format(new Date(), "yyyy-MM-dd");
+
+        // Kiểm tra xem ngày được chọn có phải là ngày hôm nay không
+        const isSelectedDateToday = selectedDate === today;
+
+        // Tính toán trực tiếp lịch cho ngày được chọn
+        const schedulesForToday = schedules.filter((schedule) => {
+          if (!schedule || !schedule.timestamp) return false;
+          try {
+            const scheduleDate = safeParseISO(schedule.timestamp);
+            const selectedDateObj = safeParseISO(selectedDate);
+            return isSameDay(scheduleDate, selectedDateObj);
+          } catch (e) {
+            return false;
+          }
+        });
+        
         return (
           <View style={{ flex: 1 }} key="calendar-view">
             <View style={styles.calendarContainer}>
@@ -651,6 +714,33 @@ export default function Schedule() {
                 enableSwipeMonths={true}
               />
             </View>
+
+            {isSelectedDateToday && canRequestOvertime && (
+              <TouchableOpacity
+                style={styles.otRequestButton}
+                onPress={() => setShowOTModal(true)}
+              >
+                <Text style={styles.otRequestButtonText}>Đăng ký OT</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Nếu không đủ điều kiện đăng ký OT, hiển thị thông báo */}
+            {!isSelectedDateToday && !canRequestOvertime && selectedDateSchedules.length > 0 && (
+              <View style={styles.otStatusContainer}>
+                {selectedDateSchedules.some(
+                  (schedule) =>
+                    schedule.scheduleType === SCHEDULE_TYPES.OVERTIME
+                ) ? (
+                  <Text style={styles.otStatusText}>
+                    Bạn đã đăng ký làm thêm giờ cho ngày này
+                  </Text>
+                ) : (
+                  <Text style={styles.otStatusText}>
+                    Cần có lịch làm việc hôm nay để đăng ký thêm giờ
+                  </Text>
+                )}
+              </View>
+            )}
 
             {/* Schedule Types Table below calendar */}
             <View style={styles.tableWrapper}>
@@ -986,6 +1076,14 @@ export default function Schedule() {
 
       {/* Schedule Detail Modal */}
       {renderScheduleDetailModal()}
+
+      <OTRequestModal
+        visible={showOTModal}
+        onClose={() => setShowOTModal(false)}
+        selectedDate={selectedDate}
+        onSuccess={handleOTRequestSuccess}
+        userId={user?.id}
+      />
     </SafeAreaView>
   );
 }
@@ -1333,5 +1431,41 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingHorizontal: 8,
     flexWrap: "wrap",
+  },
+  otRequestButton: {
+    backgroundColor: "#e63946",
+    padding: 12,
+    borderRadius: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 8,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 5,
+  },
+  otRequestButtonText: {
+    color: "white",
+    fontFamily: "Poppins-Bold",
+    fontSize: 16,
+  },
+  otStatusContainer: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 8,
+    backgroundColor: "rgba(255, 152, 0, 0.1)",
+    padding: 12,
+    borderRadius: 8,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 152, 0, 0.3)",
+  },
+  otStatusText: {
+    color: "#ffc107",
+    fontFamily: "Poppins-Medium",
+    fontSize: 14,
+    textAlign: "center",
   },
 });
