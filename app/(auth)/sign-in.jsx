@@ -11,7 +11,7 @@ import {
   ImageBackground,
   StatusBar,
 } from "react-native";
-
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { images } from "../../constants";
 import { CustomButton, FormField } from "../../components";
 import { employeeLogin, getCurrentUser } from "../../lib/auth";
@@ -36,6 +36,11 @@ const SignIn = () => {
 
     try {
       const result = await employeeLogin(form.email, form.code);
+
+      await AsyncStorage.setItem('savedCredentials', JSON.stringify({
+        email: form.email,
+        code: form.code
+      }));
 
       setUser({
         email: result.email,
