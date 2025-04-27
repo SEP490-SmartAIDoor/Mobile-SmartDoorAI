@@ -1,8 +1,7 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  FlatList,
   Image,
   Text,
   View,
@@ -10,8 +9,6 @@ import {
   TouchableOpacity,
   Modal,
   StatusBar,
-  Dimensions,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 
@@ -19,6 +16,7 @@ import { images, icons } from "../../constants";
 import { CustomButton, FaceRegistrationCard } from "../../components";
 import { useGlobalContext } from "../../context/GlobalProvider";
 import { getFaceRegistrationStatus } from "../../lib/employee-face-api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const FeatureCard = ({ icon, title, onPress, iconSize = "w-10 h-10" }) => {
   return (
@@ -70,6 +68,8 @@ const NewsCard = ({ title, date, summary, image, onPress }) => (
   </TouchableOpacity>
 );
 
+const FACE_STATUS_KEY = "face_registration_status";
+
 const Home = () => {
   const { isLogged, user, logout } = useGlobalContext();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -77,40 +77,127 @@ const Home = () => {
   const [expandedNews, setExpandedNews] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
   const [isFaceApproved, setIsFaceApproved] = useState(false);
-  
-  // Kiểm tra trạng thái đăng ký khuôn mặt
-  useEffect(() => {
-    const checkFaceRegistration = async () => {
-      if (!user || !user.id) return;
-      
-      try {
-        const response = await getFaceRegistrationStatus(user.id);
-        
-        if (response && response.success && response.data) {
-          // Cập nhật trạng thái đã được phê duyệt hay chưa
-          setIsFaceApproved(response.data.status === "APPROVED" || response.data.status === "WAITING_APPROVAL");
+  const [isLoadingFaceStatus, setIsLoadingFaceStatus] = useState(true);
+  const [faceStatus, setFaceStatus] = useState(null);
+  const [faceStatusError, setFaceStatusError] = useState(false);
+  const [lastCheckedTime, setLastCheckedTime] = useState(null);
+
+  const loadSavedFaceStatus = async () => {
+    try {
+      if (!user?.id) return false;
+
+      const savedData = await AsyncStorage.getItem(FACE_STATUS_KEY);
+      if (savedData) {
+        const parsedData = JSON.parse(savedData);
+
+        if (parsedData.userId === user.id) {
+          const status = parsedData.status;
+          const timestamp = new Date(parsedData.timestamp);
+          const now = new Date();
+
+          setFaceStatus(status);
+          setLastCheckedTime(timestamp);
+
+          const isApproved =
+            status === "APPROVED" || status === "WAITING_APPROVAL";
+          setIsFaceApproved(isApproved);
+
+          const hoursSinceLastCheck = (now - timestamp) / (1000 * 60 * 60);
+
+          return hoursSinceLastCheck < 12; // Coi là dữ liệu còn mới nếu check dưới 12 giờ
         }
-      } catch (error) {
-        console.error("Error checking face registration:", error);
+      }
+      return false;
+    } catch (error) {
+      console.log("Lỗi khi đọc trạng thái đã lưu:", error);
+      return false;
+    }
+  };
+
+  const saveFaceStatus = async (status) => {
+    try {
+      if (!user?.id) return;
+
+      const now = new Date();
+      const dataToSave = {
+        userId: user.id,
+        status: status,
+        timestamp: now.toISOString(),
+      };
+
+      await AsyncStorage.setItem(FACE_STATUS_KEY, JSON.stringify(dataToSave));
+      setLastCheckedTime(now);
+    } catch (error) {
+      console.log("Lỗi khi lưu trạng thái:", error);
+    }
+  };
+
+  const checkFaceRegistration = async (showLoading = true) => {
+    if (!user?.id) return;
+
+    if (showLoading) {
+      setIsLoadingFaceStatus(true);
+      setFaceStatusError(false);
+    }
+
+    try {
+      const response = await getFaceRegistrationStatus(user.id);
+
+      if (response && response.success && response.data) {
+        const status = response.data.status;
+        setFaceStatus(status);
+
+        const isApproved =
+          status === "APPROVED" || status === "WAITING_APPROVAL";
+        setIsFaceApproved(isApproved);
+
+        saveFaceStatus(status);
+      } else {
+        setFaceStatus("UNKNOWN");
+        setIsFaceApproved(false);
+      }
+    } catch (error) {
+      console.log("Lỗi khi kiểm tra trạng thái khuôn mặt:", error);
+      setFaceStatusError(true);
+    } finally {
+      setIsLoadingFaceStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    const initializeFaceStatus = async () => {
+      if (!user?.id) return;
+
+      const hasFreshData = await loadSavedFaceStatus();
+
+      if (!hasFreshData) {
+        checkFaceRegistration(true);
+      } else {
+        setIsLoadingFaceStatus(false);
       }
     };
-    
-    checkFaceRegistration();
+
+    initializeFaceStatus();
   }, [user, refreshTrigger]);
-  
+
+  const handleRetryCheckStatus = () => {
+    checkFaceRegistration(true);
+  };
+
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    // Increment the refresh trigger to force API refresh
-    setRefreshTrigger(prev => prev + 1);
-    // Simulate fetching new data
+    checkFaceRegistration(false);
+
+    setRefreshTrigger((prev) => prev + 1);
+
     setTimeout(() => {
-      // Update notification count as an example of refreshed data
       setNotificationCount(Math.floor(Math.random() * 10) + 1);
       setRefreshing(false);
     }, 1500);
   }, []);
-  
+
   const formatWelcomeMessage = () => {
     if (!user || !user.name) return null;
 
@@ -129,9 +216,7 @@ const Home = () => {
           </Text>
         </View>
       );
-    }
-    // Otherwise split into two lines
-    else {
+    } else {
       return (
         <View>
           <Text className="text-white font-pbold text-base w-full">
@@ -145,7 +230,6 @@ const Home = () => {
     }
   };
 
-  // Dummy news data
   const allNews = [
     {
       id: 1,
@@ -206,7 +290,6 @@ const Home = () => {
     <SafeAreaView className="bg-[#0a0a0a] h-full">
       <StatusBar backgroundColor="#0a0a0a" barStyle="light-content" />
 
-      {/* Header with Menu */}
       <View className="flex-row justify-between items-center px-7 py-3 border-b border-[#333333] bg-[#121212]">
         <View className="flex-row px-2 items-center">
           <Image
@@ -229,7 +312,7 @@ const Home = () => {
             {notificationCount > 0 && (
               <View className="absolute -top-1 -right-1 bg-[#e63946] rounded-full w-4 h-4 items-center justify-center">
                 <Text className="text-white text-xs font-pbold">
-                  {notificationCount > 9 ? '9+' : notificationCount}
+                  {notificationCount > 9 ? "9+" : notificationCount}
                 </Text>
               </View>
             )}
@@ -245,12 +328,10 @@ const Home = () => {
         </View>
       </View>
 
-      {/* Welcome Section */}
       <View className="px-5 py-3 bg-[#1a1a1a] border-b border-[#333333]">
         {isLogged && user && formatWelcomeMessage()}
       </View>
 
-      {/* Menu Dropdown */}
       <Modal
         animationType="fade"
         transparent={true}
@@ -298,11 +379,11 @@ const Home = () => {
         </TouchableOpacity>
       </Modal>
 
-      <ScrollView 
+      <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
+          <RefreshControl
+            refreshing={refreshing}
             onRefresh={onRefresh}
             tintColor="#e63946"
             colors={["#e63946"]}
@@ -310,55 +391,101 @@ const Home = () => {
           />
         }
       >
-        {/* Face Registration Status Card */}
         {isLogged && user && (
           <View className="px-5 mt-5">
-            <Text className="text-white text-lg font-pbold mb-3">Trạng thái đăng ký</Text>
-            <FaceRegistrationCard 
-              userId={user.id} 
+            <View className="flex-row justify-between items-center mb-3">
+              <Text className="text-white text-lg font-pbold">
+                Trạng thái đăng ký
+              </Text>
+
+              {faceStatusError && (
+                <TouchableOpacity
+                  onPress={handleRetryCheckStatus}
+                  className="bg-[#e63946] px-3 py-1 rounded-lg"
+                >
+                  <Text className="text-white font-pmedium text-xs">
+                    Kiểm tra lại
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {!isLoadingFaceStatus && lastCheckedTime && (
+                <Text className="text-gray-400 text-xs">
+                  Cập nhật: {new Date(lastCheckedTime).toLocaleTimeString()}
+                </Text>
+              )}
+            </View>
+
+            <FaceRegistrationCard
+              userId={user.id}
               refreshTrigger={refreshTrigger}
+              isLoading={isLoadingFaceStatus}
+              status={faceStatus}
+              onRetry={handleRetryCheckStatus}
+              hasError={faceStatusError}
             />
           </View>
         )}
 
-        {/* Tiện ích Section */}
         <View className="px-5 mt-4">
           <Text className="text-white text-lg font-pbold mb-4">Tiện ích</Text>
 
           <View className="bg-[#151515] rounded-xl p-4 border border-[#333333] mb-6">
-            <View className="flex-row justify-between">
-              <View className="w-[31%]">
-                <FeatureCard
-                  icon={images.log}
-                  title="Nhật ký truy cập"
-                  onPress={() => router.push("/(access-log)/access-log")}
-                  iconSize="w-6 h-6"
-                />
+            {/* Hiển thị tiện ích dựa trên trạng thái của isFaceApproved */}
+            {isFaceApproved ? (
+              // Chỉ hiển thị 2 tiện ích khi đã đăng ký khuôn mặt, chiếm full width
+              <View className="flex-row justify-between">
+                <View className="w-[48%]">
+                  <FeatureCard
+                    icon={images.log}
+                    title="Nhật ký truy cập"
+                    onPress={() => router.push("/(access-log)/access-log")}
+                    iconSize="w-6 h-6"
+                  />
+                </View>
+                <View className="w-[48%]">
+                  <FeatureCard
+                    icon={images.schedule}
+                    title="Lịch làm việc"
+                    onPress={() => router.push("/(schedule)/schedule")}
+                    iconSize="w-6 h-6"
+                  />
+                </View>
               </View>
-              <View className="w-[31%]">
-                <FeatureCard
-                  icon={images.schedule}
-                  title="Lịch làm việc"
-                  onPress={() => router.push("/(schedule)/schedule")}
-                  iconSize="w-6 h-6"
-                />
-              </View>
-              {/* Chỉ hiển thị nút đăng ký khuôn mặt nếu chưa được phê duyệt */}
-              {!isFaceApproved && (
+            ) : (
+              // Hiển thị 3 tiện ích khi chưa đăng ký khuôn mặt
+              <View className="flex-row justify-between">
+                <View className="w-[31%]">
+                  <FeatureCard
+                    icon={images.log}
+                    title="Nhật ký truy cập"
+                    onPress={() => router.push("/(access-log)/access-log")}
+                    iconSize="w-6 h-6"
+                  />
+                </View>
+                <View className="w-[31%]">
+                  <FeatureCard
+                    icon={images.schedule}
+                    title="Lịch làm việc"
+                    onPress={() => router.push("/(schedule)/schedule")}
+                    iconSize="w-6 h-6"
+                  />
+                </View>
                 <View className="w-[31%]">
                   <FeatureCard
                     icon={images.face}
                     title="Đăng ký khuôn mặt"
-                    onPress={() => router.push("/(face-register)/register-face")}
+                    onPress={() =>
+                      router.push("/(face-register)/register-face")
+                    }
                     iconSize="w-6 h-6"
                   />
                 </View>
-              )}
-            </View>
+              </View>
+            )}
           </View>
         </View>
 
-        {/* Tin tức Section */}
         <View className="px-5 mt-3 mb-6">
           <View className="flex-row justify-between items-center mb-4">
             <Text className="text-white text-lg font-pbold">
@@ -394,7 +521,6 @@ const Home = () => {
           )}
         </View>
 
-        {/* Footer with Version */}
         <View className="px-5 py-3 bg-[#121212] border-t border-[#333333] items-center">
           <Text className="text-gray-500 font-pregular text-xs">
             © 2025 Hệ thống nhận diện khuôn mặt
